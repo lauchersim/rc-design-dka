@@ -1,0 +1,2217 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DCC40433 — Reinforced Concrete Design Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --primary-dark: #2C3E50;
+    --accent: #F39C12;
+    --accent-hover: #e08e0b;
+    --success: #27AE60;
+    --warning: #E67E22;
+    --danger: #E74C3C;
+    --bg: #F4F6F8;
+    --surface: #ffffff;
+    --border: #DDE1E7;
+    --text: #2C3E50;
+    --muted: #7F8C8D;
+    --sidebar-w: 240px;
+    --sidebar-collapsed: 64px;
+    --header-h: 60px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; font-size: 14px; }
+
+  /* ===== HEADER ===== */
+  #header {
+    position: fixed; top: 0; left: 0; right: 0; height: var(--header-h);
+    background: linear-gradient(135deg, #1e3a5f 0%, #2C3E50 100%);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; z-index: 1000;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header-logo {
+    width: 38px; height: 38px; background: var(--accent);
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: white; font-weight: 700; flex-shrink: 0;
+  }
+  .header-title { color: white; }
+  .header-title h1 { font-family: 'Poppins', sans-serif; font-size: 15px; font-weight: 700; line-height: 1.2; }
+  .header-title p { font-size: 11px; color: rgba(255,255,255,0.65); }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+
+  .role-toggle {
+    display: flex; background: rgba(255,255,255,0.12); border-radius: 20px; padding: 3px; gap: 2px;
+  }
+  .role-btn {
+    padding: 5px 14px; border-radius: 16px; border: none; cursor: pointer;
+    font-size: 12px; font-weight: 600; font-family: 'Inter', sans-serif;
+    transition: all 0.2s; color: rgba(255,255,255,0.7); background: transparent;
+  }
+  .role-btn.active { background: var(--accent); color: white; }
+
+  .user-badge {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.1); border-radius: 20px; padding: 5px 12px 5px 5px;
+    color: white; font-size: 12px;
+  }
+  .user-avatar {
+    width: 28px; height: 28px; background: var(--accent); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 12px; color: white;
+  }
+
+  #hamburger {
+    display: none; background: none; border: none; color: white; font-size: 20px; cursor: pointer;
+  }
+
+  /* ===== SIDEBAR ===== */
+  #sidebar {
+    position: fixed; top: var(--header-h); left: 0; bottom: 0;
+    width: var(--sidebar-w); background: var(--primary);
+    display: flex; flex-direction: column;
+    transition: width 0.25s ease, transform 0.25s ease;
+    z-index: 900; overflow: hidden;
+  }
+  #sidebar.collapsed { width: var(--sidebar-collapsed); }
+
+  .sidebar-toggle {
+    display: flex; align-items: center; justify-content: flex-end;
+    padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .toggle-btn {
+    background: rgba(255,255,255,0.1); border: none; color: white;
+    width: 28px; height: 28px; border-radius: 6px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 12px;
+    transition: background 0.2s;
+  }
+  .toggle-btn:hover { background: rgba(255,255,255,0.2); }
+
+  .sidebar-nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+  .sidebar-nav::-webkit-scrollbar { width: 4px; }
+  .sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+
+  .nav-section-label {
+    padding: 12px 18px 4px; font-size: 10px; font-weight: 600;
+    color: rgba(255,255,255,0.35); text-transform: uppercase; letter-spacing: 1px;
+    white-space: nowrap; overflow: hidden;
+  }
+  #sidebar.collapsed .nav-section-label { opacity: 0; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 18px; cursor: pointer; position: relative;
+    color: rgba(255,255,255,0.75); transition: all 0.18s;
+    white-space: nowrap; text-decoration: none;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.08); color: white; }
+  .nav-item.active {
+    background: rgba(243,156,18,0.15); color: white;
+    border-left: 3px solid var(--accent);
+  }
+  .nav-item.active .nav-icon { color: var(--accent); }
+  .nav-icon { font-size: 16px; min-width: 20px; text-align: center; }
+  .nav-label { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+  #sidebar.collapsed .nav-label { display: none; }
+  #sidebar.collapsed .nav-section-label { visibility: hidden; }
+
+  .notif-badge {
+    margin-left: auto; background: var(--danger); color: white;
+    font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px; min-width: 18px; text-align: center;
+  }
+  #sidebar.collapsed .notif-badge { position: absolute; top: 8px; right: 8px; }
+
+  /* ===== MAIN CONTENT ===== */
+  #main {
+    margin-top: var(--header-h); margin-left: var(--sidebar-w);
+    flex: 1; padding: 24px; transition: margin-left 0.25s ease;
+    min-height: calc(100vh - var(--header-h));
+  }
+  #main.collapsed { margin-left: var(--sidebar-collapsed); }
+
+  /* ===== MODULE PANELS ===== */
+  .module-panel { display: none; }
+  .module-panel.active { display: block; }
+
+  .page-header { margin-bottom: 24px; }
+  .page-header h2 { font-family: 'Poppins', sans-serif; font-size: 22px; font-weight: 700; color: var(--primary); }
+  .page-header p { color: var(--muted); margin-top: 4px; font-size: 13px; }
+
+  /* ===== CARDS ===== */
+  .card {
+    background: var(--surface); border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07); padding: 20px;
+    border-top: 3px solid var(--accent); margin-bottom: 16px;
+  }
+  .card-title { font-family: 'Poppins', sans-serif; font-size: 15px; font-weight: 600; color: var(--primary); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .card-blue { border-top-color: var(--primary); }
+  .card-green { border-top-color: var(--success); }
+  .card-red { border-top-color: var(--danger); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+  /* ===== STAT CARDS ===== */
+  .stat-card {
+    background: var(--surface); border-radius: 10px; padding: 18px 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06); display: flex; align-items: center; gap: 16px;
+  }
+  .stat-icon {
+    width: 48px; height: 48px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
+  }
+  .stat-icon.blue { background: rgba(30,58,95,0.12); color: var(--primary); }
+  .stat-icon.gold { background: rgba(243,156,18,0.12); color: var(--accent); }
+  .stat-icon.green { background: rgba(39,174,96,0.12); color: var(--success); }
+  .stat-icon.red { background: rgba(231,76,60,0.12); color: var(--danger); }
+  .stat-value { font-family: 'Poppins', sans-serif; font-size: 24px; font-weight: 700; color: var(--text); line-height: 1; }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* ===== TABLES ===== */
+  .table-wrap { overflow-x: auto; border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    background: var(--primary); color: white; padding: 10px 14px;
+    text-align: left; font-weight: 600; white-space: nowrap;
+  }
+  tbody tr:nth-child(even) { background: #f8f9fb; }
+  tbody tr:hover { background: #eef2f8; }
+  tbody td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+
+  /* ===== BADGES ===== */
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 12px;
+    font-size: 11px; font-weight: 600; white-space: nowrap;
+  }
+  .badge-success { background: rgba(39,174,96,0.15); color: #1a7a42; }
+  .badge-warning { background: rgba(230,126,34,0.15); color: #b05a10; }
+  .badge-danger { background: rgba(231,76,60,0.15); color: #a92d20; }
+  .badge-muted { background: rgba(127,140,141,0.15); color: #5a6a6b; }
+  .badge-info { background: rgba(30,58,95,0.12); color: var(--primary); }
+  .badge-gold { background: rgba(243,156,18,0.15); color: #9a6a00; }
+
+  /* ===== BUTTONS ===== */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 6px; border: none;
+    cursor: pointer; font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif;
+    transition: all 0.18s; text-decoration: none;
+  }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: var(--accent); }
+  .btn-accent { background: var(--accent); color: white; }
+  .btn-accent:hover { background: var(--accent-hover); }
+  .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+  .btn-outline:hover { background: var(--primary); color: white; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-success { background: var(--success); color: white; }
+  .btn-danger { background: var(--danger); color: white; }
+
+  /* ===== FORM ELEMENTS ===== */
+  .form-group { margin-bottom: 14px; }
+  .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+  .form-control {
+    width: 100%; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 6px;
+    font-size: 13px; font-family: 'Inter', sans-serif; color: var(--text); background: white;
+    transition: border-color 0.18s;
+  }
+  .form-control:focus { outline: none; border-color: var(--primary); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* ===== PROGRESS BAR ===== */
+  .progress { background: #e9ecef; border-radius: 10px; height: 8px; overflow: hidden; }
+  .progress-bar {
+    height: 100%; background: var(--accent); border-radius: 10px;
+    transition: width 0.6s ease;
+  }
+  .progress-bar.green { background: var(--success); }
+
+  /* ===== TABS ===== */
+  .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--border); margin-bottom: 20px; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 9px 18px; border: none; background: none; cursor: pointer;
+    font-size: 13px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent;
+    margin-bottom: -2px; font-family: 'Inter', sans-serif; transition: all 0.18s;
+  }
+  .tab-btn:hover { color: var(--primary); }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--accent); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ===== FORMULA BOX ===== */
+  .formula-box {
+    background: #1a2535; border-radius: 8px; padding: 14px 18px;
+    margin: 10px 0; border-left: 4px solid var(--accent);
+  }
+  .formula-box code {
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #e8d5a3;
+    display: block; line-height: 1.8;
+  }
+  .formula-box .formula-label { font-size: 11px; color: #8b9bb4; margin-bottom: 6px; font-weight: 500; }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    z-index: 2000; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white; border-radius: 12px; max-width: 580px; width: 90%;
+    max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    animation: fadeIn 0.2s ease;
+  }
+  .modal-header {
+    padding: 18px 24px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-header h3 { font-family: 'Poppins', sans-serif; font-size: 16px; font-weight: 700; color: var(--primary); }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--muted); }
+  .modal-body { padding: 20px 24px; }
+  .modal-footer { padding: 14px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+  @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+  /* ===== CHATBOT ===== */
+  #chatbot-fab {
+    position: fixed; bottom: 24px; right: 24px; z-index: 1500;
+    width: 54px; height: 54px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), #2980b9);
+    border: none; cursor: pointer; color: white; font-size: 22px;
+    box-shadow: 0 4px 16px rgba(30,58,95,0.4); transition: transform 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #chatbot-fab:hover { transform: scale(1.08); }
+  #chatbot-window {
+    position: fixed; bottom: 90px; right: 24px; z-index: 1500;
+    width: 360px; height: 520px; background: white;
+    border-radius: 16px; box-shadow: 0 8px 40px rgba(0,0,0,0.2);
+    display: none; flex-direction: column; overflow: hidden;
+    animation: fadeIn 0.2s ease;
+  }
+  #chatbot-window.open { display: flex; }
+  .chat-header {
+    background: linear-gradient(135deg, var(--primary), #2980b9);
+    padding: 14px 18px; color: white;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .chat-header-info { display: flex; align-items: center; gap: 10px; }
+  .chat-avatar { width: 36px; height: 36px; background: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .chat-header-info h4 { font-size: 14px; font-weight: 700; }
+  .chat-header-info p { font-size: 11px; opacity: 0.75; }
+  .chat-close { background: none; border: none; color: white; cursor: pointer; font-size: 18px; }
+  #chat-messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .chat-msg { max-width: 80%; padding: 10px 13px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
+  .chat-msg.bot { background: #f0f3f7; color: var(--text); border-bottom-left-radius: 4px; align-self: flex-start; }
+  .chat-msg.user { background: var(--primary); color: white; border-bottom-right-radius: 4px; align-self: flex-end; }
+  .chat-msg.typing { background: #f0f3f7; padding: 12px 16px; }
+  .typing-dots span { display: inline-block; width: 7px; height: 7px; background: var(--muted); border-radius: 50%; animation: bounce 1.2s infinite; margin: 0 2px; }
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+  .chat-api-setup { padding: 10px 14px; background: #fff8e6; border-top: 1px solid #fde68a; }
+  .chat-api-setup p { font-size: 11px; color: #92400e; margin-bottom: 6px; }
+  .chat-api-row { display: flex; gap: 6px; }
+  .chat-api-row input { flex: 1; padding: 7px 10px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 12px; }
+  .chat-api-row button { padding: 7px 12px; background: var(--accent); color: white; border: none; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600; }
+  .chat-input-row { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border); }
+  .chat-input-row input { flex: 1; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 20px; font-size: 13px; font-family: 'Inter', sans-serif; }
+  .chat-input-row input:focus { outline: none; border-color: var(--primary); }
+  .chat-send { width: 36px; height: 36px; border-radius: 50%; background: var(--primary); border: none; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
+  .chat-send:hover { background: var(--accent); }
+
+  /* ===== POLITEKNIK CARDS ===== */
+  .poly-card {
+    background: white; border-radius: 10px; padding: 18px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07); cursor: pointer;
+    transition: transform 0.18s, box-shadow 0.18s; border-top: 3px solid var(--primary);
+  }
+  .poly-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
+  .poly-card h4 { font-weight: 700; font-size: 14px; color: var(--primary); margin-bottom: 4px; }
+  .poly-card p { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+
+  /* ===== REPO GRID ===== */
+  .repo-card {
+    background: white; border-radius: 10px; padding: 16px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06); border-left: 4px solid var(--accent);
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .repo-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+  .repo-card h5 { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .repo-card p { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+
+  /* ===== CALENDAR ===== */
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+  .cal-day-label { font-size: 11px; font-weight: 700; color: var(--muted); padding: 6px 0; }
+  .cal-day { font-size: 12px; padding: 7px 4px; border-radius: 6px; cursor: default; }
+  .cal-day:hover { background: #eef2f8; }
+  .cal-day.today { background: var(--primary); color: white; font-weight: 700; }
+  .cal-day.has-event { background: rgba(243,156,18,0.18); font-weight: 600; color: var(--accent-hover); }
+  .cal-day.other-month { color: #c0c8d4; }
+
+  /* ===== FOOTER ===== */
+  #footer {
+    margin-left: var(--sidebar-w); background: var(--primary-dark); color: rgba(255,255,255,0.6);
+    text-align: center; padding: 12px 20px; font-size: 12px;
+    transition: margin-left 0.25s;
+    border-top: 2px solid var(--accent);
+  }
+  #footer.collapsed { margin-left: var(--sidebar-collapsed); }
+  #footer a { color: var(--accent); text-decoration: none; }
+
+  /* ===== SEARCH BAR ===== */
+  .search-bar { display: flex; gap: 8px; margin-bottom: 16px; }
+  .search-bar input { flex: 1; padding: 9px 14px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; font-family: 'Inter', sans-serif; }
+  .search-bar input:focus { outline: none; border-color: var(--primary); }
+
+  /* ===== ALERTS ===== */
+  .alert { padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; display: flex; align-items: flex-start; gap: 10px; }
+  .alert-info { background: rgba(30,58,95,0.08); border-left: 4px solid var(--primary); color: var(--primary); }
+  .alert-warning { background: rgba(243,156,18,0.1); border-left: 4px solid var(--accent); color: #7a4e00; }
+  .alert-success { background: rgba(39,174,96,0.1); border-left: 4px solid var(--success); color: #1a5e36; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 1024px) {
+    #sidebar { width: var(--sidebar-collapsed); }
+    #sidebar .nav-label { display: none; }
+    #sidebar .nav-section-label { visibility: hidden; }
+    #main { margin-left: var(--sidebar-collapsed); }
+    #footer { margin-left: var(--sidebar-collapsed); }
+    .grid-4 { grid-template-columns: 1fr 1fr; }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 768px) {
+    #sidebar { transform: translateX(-100%); width: var(--sidebar-w); }
+    #sidebar.mobile-open { transform: translateX(0); }
+    #sidebar .nav-label { display: block; }
+    #sidebar .nav-section-label { visibility: visible; }
+    #main { margin-left: 0; }
+    #footer { margin-left: 0; }
+    #hamburger { display: block; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    #chatbot-window { width: calc(100vw - 32px); right: 16px; }
+    .header-title p { display: none; }
+  }
+  .mt-4 { margin-top: 16px; }
+  .mt-2 { margin-top: 8px; }
+  .mb-4 { margin-bottom: 16px; }
+  .flex { display: flex; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .gap-2 { gap: 8px; }
+  .gap-3 { gap: 12px; }
+  .text-muted { color: var(--muted); }
+  .text-sm { font-size: 12px; }
+  .fw-600 { font-weight: 600; }
+
+  /* Concrete texture subtle overlay on header */
+  #header::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.3;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header id="header">
+  <div class="header-left">
+    <button id="hamburger" onclick="toggleMobileSidebar()"><i class="fa fa-bars"></i></button>
+    <div class="header-logo"><i class="fa fa-layer-group"></i></div>
+    <div class="header-title">
+      <h1>DCC40433 — Reinforced Concrete Design</h1>
+      <p>Diploma Kejuruteraan Awam | Politeknik Malaysia</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="role-toggle">
+      <button class="role-btn active" onclick="setRole('pensyarah', this)"><i class="fa fa-chalkboard-teacher"></i> Pensyarah</button>
+      <button class="role-btn" onclick="setRole('pelajar', this)"><i class="fa fa-user-graduate"></i> Pelajar</button>
+    </div>
+    <div class="user-badge">
+      <div class="user-avatar"><i class="fa fa-user"></i></div>
+      <span id="user-name">Pn. Azura</span>
+    </div>
+  </div>
+</header>
+
+<!-- ===== SIDEBAR ===== -->
+<nav id="sidebar">
+  <div class="sidebar-toggle">
+    <button class="toggle-btn" onclick="toggleSidebar()" id="sidebar-toggle-btn" title="Kuncup/Kembang">
+      <i class="fa fa-chevron-left" id="sidebar-chevron"></i>
+    </button>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section-label">UTAMA</div>
+    <a class="nav-item active" onclick="showModule('m1', this)" href="#">
+      <span class="nav-icon"><i class="fa fa-clipboard-list"></i></span>
+      <span class="nav-label">Semakan Kursus</span>
+    </a>
+    <a class="nav-item" onclick="showModule('m2', this)" href="#">
+      <span class="nav-icon"><i class="fa fa-chalkboard-teacher"></i></span>
+      <span class="nav-label">Pensyarah & Politeknik</span>
+    </a>
+    <div class="nav-section-label">TEKNIKAL</div>
+    <a class="nav-item" onclick="showModule('m3', this)" href="#">
+      <span class="nav-icon"><i class="fa fa-drafting-compass"></i></span>
+      <span class="nav-label">Design Aids (EC2)</span>
+    </a>
+    <div class="nav-section-label">PENTAKSIRAN</div>
+    <a class="nav-item" onclick="showModule('m4', this)" href="#">
+      <span class="nav-icon"><i class="fa fa-tasks"></i></span>
+      <span class="nav-label">Assessment Tracker</span>
+    </a>
+    <a class="nav-item" onclick="showModule('m6', this)" href="#">
+      <span class="nav-icon"><i class="fa fa-file-alt"></i></span>
+      <span class="nav-label">JSU</span>
+    </a>
+    <a class="nav-item" onclick="showModule('m7', this)" href="#">
+      <span class="nav-icon"><i class="fa fa-folder-open"></i></span>
+      <span class="nav-label">CAT</span>
+    </a>
+    <div class="nav-section-label">SUMBER</div>
+    <a class="nav-item" onclick="showModule('m5', this)" href="#">
+      <span class="nav-icon"><i class="fa fa-book-open"></i></span>
+      <span class="nav-label">Repositori Bahan</span>
+    </a>
+    <a class="nav-item" onclick="showModule('m8', this)" href="#">
+      <span class="nav-icon"><i class="fa fa-envelope-open-text"></i></span>
+      <span class="nav-label">Surat Kurikulum</span>
+    </a>
+    <div class="nav-section-label">LAIN-LAIN</div>
+    <a class="nav-item" onclick="showModule('m9', this)" href="#">
+      <span class="nav-icon"><i class="fa fa-bell"></i></span>
+      <span class="nav-label">Notifikasi & Kalendar</span>
+      <span class="notif-badge">3</span>
+    </a>
+    <a class="nav-item" onclick="toggleChat()" href="#">
+      <span class="nav-icon"><i class="fa fa-robot"></i></span>
+      <span class="nav-label">RC Assistant (AI)</span>
+    </a>
+  </div>
+</nav>
+
+<!-- ===== MAIN CONTENT ===== -->
+<main id="main">
+
+  <!-- MODULE 1: SEMAKAN KURSUS -->
+  <div class="module-panel active" id="m1">
+    <div class="page-header">
+      <h2><i class="fa fa-clipboard-list" style="color:var(--accent)"></i> Semakan Kursus</h2>
+      <p>Maklumat am, CLO, PLO dan Jadual Pengajaran Mingguan — DCC40433</p>
+    </div>
+
+    <div class="grid-4 mb-4">
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="fa fa-layer-group"></i></div>
+        <div><div class="stat-value">3</div><div class="stat-label">Kredit Jam</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon gold"><i class="fa fa-bullseye"></i></div>
+        <div><div class="stat-value">5</div><div class="stat-label">CLO</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="fa fa-check-circle"></i></div>
+        <div><div class="stat-value">9</div><div class="stat-label">Minggu Selesai</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon red"><i class="fa fa-calendar-alt"></i></div>
+        <div><div class="stat-value">6</div><div class="stat-label">Minggu Berbaki</div></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card card-blue">
+        <div class="card-title"><i class="fa fa-info-circle"></i> Maklumat Am Kursus</div>
+        <table>
+          <tr><td class="fw-600" style="width:40%">Kod Kursus</td><td>DCC40433</td></tr>
+          <tr><td class="fw-600">Nama Kursus</td><td>Reinforced Concrete Design</td></tr>
+          <tr><td class="fw-600">Program</td><td>Diploma Kejuruteraan Awam</td></tr>
+          <tr><td class="fw-600">Kredit Jam</td><td>3 (2L + 3P)</td></tr>
+          <tr><td class="fw-600">Pra-syarat</td><td>DCC20043 Structural Analysis</td></tr>
+          <tr><td class="fw-600">Kod Reka Bentuk</td><td>MS EN 1992-1-1 (Eurocode 2)</td></tr>
+          <tr><td class="fw-600">Semester</td><td>Sem 2 / Sem 5</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="fa fa-chart-pie"></i> Pemetaan CLO → PLO</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>CLO</th><th>Penyataan</th><th>PLO</th><th>Domain</th></tr></thead>
+            <tbody>
+              <tr><td><span class="badge badge-info">CLO1</span></td><td>Huraikan prinsip reka bentuk RC</td><td>PLO1</td><td><span class="badge badge-muted">C2</span></td></tr>
+              <tr><td><span class="badge badge-info">CLO2</span></td><td>Kira tetulang rasuk (beam)</td><td>PLO2</td><td><span class="badge badge-muted">C3</span></td></tr>
+              <tr><td><span class="badge badge-info">CLO3</span></td><td>Reka bentuk plat dan tiang</td><td>PLO2</td><td><span class="badge badge-muted">C3</span></td></tr>
+              <tr><td><span class="badge badge-info">CLO4</span></td><td>Hasilkan lukisan kerja RC</td><td>PLO4</td><td><span class="badge badge-muted">P4</span></td></tr>
+              <tr><td><span class="badge badge-info">CLO5</span></td><td>Kerjasama dalam projek reka bentuk</td><td>PLO6</td><td><span class="badge badge-muted">A3</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mt-4">
+      <div class="flex-between mb-4">
+        <div class="card-title" style="margin-bottom:0"><i class="fa fa-calendar-week"></i> Jadual Pengajaran Mingguan (Sem 2 2024/2025)</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-sm btn-outline" onclick="printJadual()"><i class="fa fa-print"></i> Cetak / PDF</button>
+          <button class="btn btn-sm btn-primary pensyarah-only" onclick="alert('Fungsi kemaskini status akan tersedia pada versi penuh.')"><i class="fa fa-edit"></i> Kemaskini Status</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="jadual-mingguan">
+          <thead>
+            <tr>
+              <th rowspan="2" style="text-align:center;vertical-align:middle">Minggu</th>
+              <th rowspan="2" style="vertical-align:middle">Topik Utama</th>
+              <th colspan="3" style="text-align:center;background:#2a4a7f;border-bottom:1px solid rgba(255,255,255,0.3)">Pecahan Topik Mengikut Minggu</th>
+              <th rowspan="2" style="vertical-align:middle;text-align:center">Jam<br>L / P</th>
+              <th rowspan="2" style="vertical-align:middle">CLO</th>
+              <th rowspan="2" style="vertical-align:middle">Bahan / Fail</th>
+              <th rowspan="2" style="vertical-align:middle;text-align:center">Status</th>
+            </tr>
+            <tr>
+              <th style="background:#2a4a7f;font-size:11px">Kuliah (L)</th>
+              <th style="background:#2a4a7f;font-size:11px">Amali / Tutorial (P)</th>
+              <th style="background:#2a4a7f;font-size:11px">Tugasan / Aktiviti</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="text-align:center;font-weight:700">1</td>
+              <td><strong>Pengenalan RC &amp; Eurocode 2</strong></td>
+              <td style="font-size:12px">• Pengenalan struktur RC<br>• Komponen struktur (rasuk, plat, tiang, asas)<br>• Pengenalan Eurocode 2 (MS EN 1992-1-1)<br>• Kod dan standard berkaitan</td>
+              <td style="font-size:12px">• Lawatan tapak (gambar struktur RC)<br>• Kenalpasti komponen struktur di sekeliling</td>
+              <td style="font-size:12px">• Baca EC2 Cl. 1.1–1.4<br>• Nota Bab 1</td>
+              <td style="text-align:center;font-size:12px"><span class="badge badge-info">2L</span><br><span class="badge badge-muted">3P</span></td>
+              <td>CLO1</td>
+              <td id="fail-w1"><label class="btn btn-sm btn-outline pensyarah-only" style="cursor:pointer;font-size:11px;padding:4px 8px;margin:0"><i class="fa fa-paperclip"></i><input type="file" style="display:none" onchange="attachJadualFile(event,1)"></label></td>
+              <td style="text-align:center"><span class="badge badge-success">Selesai</span></td>
+            </tr>
+            <tr>
+              <td style="text-align:center;font-weight:700">2</td>
+              <td><strong>Bahan Konkrit (EC2)</strong></td>
+              <td style="font-size:12px">• Gred konkrit: C20/25 – C40/50<br>• fck, fctm, Ecm (EC2 Jadual 3.1)<br>• fcd = αcc × fck / γc<br>• Partial factor γc = 1.5</td>
+              <td style="font-size:12px">• Ujian mampatan kiub konkrit<br>• Plotkan graf tegasan-terikan konkrit<br>• Semak gred konkrit dari sampel</td>
+              <td style="font-size:12px">• Tutorial 1: Kira fcd untuk pelbagai gred<br>• Baca EC2 Cl. 3.1</td>
+              <td style="text-align:center;font-size:12px"><span class="badge badge-info">2L</span><br><span class="badge badge-muted">3P</span></td>
+              <td>CLO1</td>
+              <td id="fail-w2"><label class="btn btn-sm btn-outline pensyarah-only" style="cursor:pointer;font-size:11px;padding:4px 8px;margin:0"><i class="fa fa-paperclip"></i><input type="file" style="display:none" onchange="attachJadualFile(event,2)"></label></td>
+              <td style="text-align:center"><span class="badge badge-success">Selesai</span></td>
+            </tr>
+            <tr>
+              <td style="text-align:center;font-weight:700">3</td>
+              <td><strong>Bahan Keluli Tetulang (EC2)</strong></td>
+              <td style="font-size:12px">• Jenis keluli: fyk = 500 N/mm²<br>• fyd = fyk / γs = 434.8 N/mm²<br>• Had terikan: εuk, εud<br>• Keliatan (ductility) kelas B &amp; C</td>
+              <td style="font-size:12px">• Ujian tegangan bar keluli T12<br>• Plot graf tegasan-terikan keluli<br>• Ukur diameter dan luas keratan bar</td>
+              <td style="font-size:12px">• Tutorial 2: Kira fyd, semak jadual bar<br>• Baca EC2 Cl. 3.2</td>
+              <td style="text-align:center;font-size:12px"><span class="badge badge-info">2L</span><br><span class="badge badge-muted">3P</span></td>
+              <td>CLO1</td>
+              <td id="fail-w3"><label class="btn btn-sm btn-outline pensyarah-only" style="cursor:pointer;font-size:11px;padding:4px 8px;margin:0"><i class="fa fa-paperclip"></i><input type="file" style="display:none" onchange="attachJadualFile(event,3)"></label></td>
+              <td style="text-align:center"><span class="badge badge-success">Selesai</span></td>
+            </tr>
+            <tr>
+              <td style="text-align:center;font-weight:700">4</td>
+              <td><strong>Beam Design I — Flexure</strong></td>
+              <td style="font-size:12px">• Prinsip keseimbangan momen (EC2 Cl. 6.1)<br>• Blok tegasan segi empat tepat<br>• Kira K = M / (fck·b·d²)<br>• Kira z dan As (singly reinforced)</td>
+              <td style="font-size:12px">• Reka bentuk rasuk singly reinforced<br>• Semak As_min &amp; As_max<br>• Pilih bar dari jadual</td>
+              <td style="font-size:12px">• Tutorial 3: Contoh rasuk 250×450<br>• <strong>Mula Tugasan 1</strong></td>
+              <td style="text-align:center;font-size:12px"><span class="badge badge-info">2L</span><br><span class="badge badge-muted">3P</span></td>
+              <td>CLO2</td>
+              <td id="fail-w4"><label class="btn btn-sm btn-outline pensyarah-only" style="cursor:pointer;font-size:11px;padding:4px 8px;margin:0"><i class="fa fa-paperclip"></i><input type="file" style="display:none" onchange="attachJadualFile(event,4)"></label></td>
+              <td style="text-align:center"><span class="badge badge-success">Selesai</span></td>
+            </tr>
+            <tr>
+              <td style="text-align:center;font-weight:700">5</td>
+              <td><strong>Beam Design II — Doubly Reinforced</strong></td>
+              <td style="font-size:12px">• Keadaan K &gt; K_lim (0.167)<br>• Kira As2 (tetulang tekan)<br>• Kira As (tetulang tarik baharu)<br>• Semak terikan keluli tekan ε's</td>
+              <td style="font-size:12px">• Reka bentuk rasuk doubly reinforced<br>• Bandingkan dengan singly reinforced<br>• Semak semua had EC2</td>
+              <td style="font-size:12px">• Tutorial 4: Rasuk 250×400, M_Ed = 200 kNm<br>• Sambung Tugasan 1</td>
+              <td style="text-align:center;font-size:12px"><span class="badge badge-info">2L</span><br><span class="badge badge-muted">3P</span></td>
+              <td>CLO2</td>
+              <td id="fail-w5"><label class="btn btn-sm btn-outline pensyarah-only" style="cursor:pointer;font-size:11px;padding:4px 8px;margin:0"><i class="fa fa-paperclip"></i><input type="file" style="display:none" onchange="attachJadualFile(event,5)"></label></td>
+              <td style="text-align:center"><span class="badge badge-success">Selesai</span></td>
+            </tr>
+            <tr>
+              <td style="text-align:center;font-weight:700">6</td>
+              <td><strong>Beam Design III — Shear</strong></td>
+              <td style="font-size:12px">• Mekanisme ricih rasuk<br>• Kira VRd,c (tanpa links) — EC2 Cl. 6.2<br>• Kira keperluan links: Asw/s<br>• Jarak minimum links: EC2 Cl. 9.2.2</td>
+              <td style="font-size:12px">• Reka bentuk links T8 / T10<br>• Lukis rajah tetulang ricih<br>• Semak jarak links maksimum</td>
+              <td style="font-size:12px">• Tutorial 5: Shear design V_Ed = 95 kN<br>• <strong>Hantar Tugasan 1</strong></td>
+              <td style="text-align:center;font-size:12px"><span class="badge badge-info">2L</span><br><span class="badge badge-muted">3P</span></td>
+              <td>CLO2</td>
+              <td id="fail-w6"><label class="btn btn-sm btn-outline pensyarah-only" style="cursor:pointer;font-size:11px;padding:4px 8px;margin:0"><i class="fa fa-paperclip"></i><input type="file" style="display:none" onchange="attachJadualFile(event,6)"></label></td>
+              <td style="text-align:center"><span class="badge badge-success">Selesai</span></td>
+            </tr>
+            <tr>
+              <td style="text-align:center;font-weight:700">7</td>
+              <td><strong>Beam Design IV — Pesongan &amp; Retak</strong></td>
+              <td style="font-size:12px">• Had pesongan: nisbah (l/d) — EC2 Cl. 7.4<br>• Kira ρ dan ρ₀ = √fck × 10⁻³<br>• Had lebar retak: wk ≤ 0.3 mm<br>• Kawalan jarak bar maksimum</td>
+              <td style="font-size:12px">• Semak pesongan menggunakan nisbah (l/d)<br>• Bandingkan dengan had EC2<br>• Perbincangan kes sebenar</td>
+              <td style="font-size:12px">• Tutorial 6: Semak pesongan rasuk<br>• Ulangkaji Bab Beam sebelum ujian</td>
+              <td style="text-align:center;font-size:12px"><span class="badge badge-info">2L</span><br><span class="badge badge-muted">3P</span></td>
+              <td>CLO2</td>
+              <td id="fail-w7"><label class="btn btn-sm btn-outline pensyarah-only" style="cursor:pointer;font-size:11px;padding:4px 8px;margin:0"><i class="fa fa-paperclip"></i><input type="file" style="display:none" onchange="attachJadualFile(event,7)"></label></td>
+              <td style="text-align:center"><span class="badge badge-success">Selesai</span></td>
+            </tr>
+            <tr style="background:#fef9ec">
+              <td style="text-align:center;font-weight:700">8</td>
+              <td><strong>Ujian Pertengahan Semester</strong></td>
+              <td style="font-size:12px">• Topik 1–7: Pengenalan, Bahan RC, Beam Design (Flexure, Shear, Pesongan)<br>• Format: 2 jam, 60 markah</td>
+              <td style="font-size:12px">• Tiada amali minggu ini<br>• Pelajar buat ulangkaji mandiri</td>
+              <td style="font-size:12px">• <strong>UJIAN PERTENGAHAN</strong><br>• Tarikh: 18 Mac 2025</td>
+              <td style="text-align:center;font-size:12px"><span class="badge badge-danger">Ujian</span></td>
+              <td>CLO1,2</td>
+              <td id="fail-w8"><label class="btn btn-sm btn-outline pensyarah-only" style="cursor:pointer;font-size:11px;padding:4px 8px;margin:0"><i class="fa fa-paperclip"></i><input type="file" style="display:none" onchange="attachJadualFile(event,8)"></label></td>
+              <td style="text-align:center"><span class="badge badge-success">Selesai</span></td>
+            </tr>
+            <tr>
+              <td style="text-align:center;font-weight:700">9</td>
+              <td><strong>Slab Design I — One-Way Slab</strong></td>
+              <td style="font-size:12px">• Klasifikasi plat: satu arah vs dua arah<br>• Syarat: l_y/l_x &gt; 2 → one-way<br>• Kira beban rekabentuk w_Ed<br>• Kira M_Ed = w·l²/8 (simply supported)<br>• Semak ketebalan minimum (l/d)</td>
+              <td style="font-size:12px">• Reka bentuk plat sehala t=175mm<br>• Kira As per jalur 1m lebar<br>• Pilih bar dan jarak</td>
+              <td style="font-size:12px">• Tutorial 7: One-way slab l=4.5m<br>• <strong>Mula Tugasan 2</strong></td>
+              <td style="text-align:center;font-size:12px"><span class="badge badge-info">2L</span><br><span class="badge badge-muted">3P</span></td>
+              <td>CLO3</td>
+              <td id="fail-w9"><label class="btn btn-sm btn-outline pensyarah-only" style="cursor:pointer;font-size:11px;padding:4px 8px;margin:0"><i class="fa fa-paperclip"></i><input type="file" style="display:none" onchange="attachJadualFile(event,9)"></label></td>
+              <td style="text-align:center"><span class="badge badge-success">Selesai</span></td>
+            </tr>
+            <tr>
+              <td style="text-align:center;font-weight:700">10</td>
+              <td><strong>Slab Design II — Two-Way Slab</strong></td>
+              <td style="font-size:12px">• Syarat: l_y/l_x ≤ 2 → two-way<br>• Pekali momen: α_sx, α_sy (Jadual EC2)<br>• M_sx = α_sx · w · l_x²<br>• Reka bentuk tetulang dua arah</td>
+              <td style="font-size:12px">• Reka bentuk plat 4.5m × 6m two-way<br>• Semak tetulang arah x dan y<br>• Lukis pelan tetulang asas</td>
+              <td style="font-size:12px">• Tutorial 8: Two-way slab<br>• Sambung Tugasan 2</td>
+              <td style="text-align:center;font-size:12px"><span class="badge badge-info">2L</span><br><span class="badge badge-muted">3P</span></td>
+              <td>CLO3</td>
+              <td id="fail-w10"><label class="btn btn-sm btn-outline pensyarah-only" style="cursor:pointer;font-size:11px;padding:4px 8px;margin:0"><i class="fa fa-paperclip"></i><input type="file" style="display:none" onchange="attachJadualFile(event,10)"></label></td>
+              <td style="text-align:center"><span class="badge badge-warning">Sedang</span></td>
+            </tr>
+            <tr>
+              <td style="text-align:center;font-weight:700">11</td>
+              <td><strong>Column Design I — Short Column</strong></td>
+              <td style="font-size:12px">• Klasifikasi tiang: pendek vs langsing<br>• Semak kelangsingan: λ vs λ_lim<br>• N_Rd = 0.567·fck·Ac + 0.87·fyk·Asc<br>• Asc_min = 0.002·Ac, Asc_max = 0.04·Ac</td>
+              <td style="font-size:12px">• Reka bentuk tiang 300×300, N=800kN<br>• Semak kelangsingan<br>• Kira bilangan dan saiz bar utama</td>
+              <td style="font-size:12px">• Tutorial 9: Short column design<br>• <strong>Hantar Tugasan 2</strong></td>
+              <td style="text-align:center;font-size:12px"><span class="badge badge-info">2L</span><br><span class="badge badge-muted">3P</span></td>
+              <td>CLO3</td>
+              <td id="fail-w11"><label class="btn btn-sm btn-outline pensyarah-only" style="cursor:pointer;font-size:11px;padding:4px 8px;margin:0"><i class="fa fa-paperclip"></i><input type="file" style="display:none" onchange="attachJadualFile(event,11)"></label></td>
+              <td style="text-align:center"><span class="badge badge-muted">Belum</span></td>
+            </tr>
+            <tr>
+              <td style="text-align:center;font-weight:700">12</td>
+              <td><strong>Column Design II — Eccentric Column</strong></td>
+              <td style="font-size:12px">• Beban paksi + momen lentur<br>• Carta interaksi (interaction diagram)<br>• Kira nisbah beban: N/bhfck, M/bh²fck<br>• Baca nilai ω dari carta, kira Asc</td>
+              <td style="font-size:12px">• Reka bentuk tiang eksentrik<br>• Gunakan carta interaksi EC2<br>• Semak semua had EC2</td>
+              <td style="font-size:12px">• Tutorial 10: Eccentric column<br>• Nota Projek Akhir diedarkan</td>
+              <td style="text-align:center;font-size:12px"><span class="badge badge-info">2L</span><br><span class="badge badge-muted">3P</span></td>
+              <td>CLO3</td>
+              <td id="fail-w12"><label class="btn btn-sm btn-outline pensyarah-only" style="cursor:pointer;font-size:11px;padding:4px 8px;margin:0"><i class="fa fa-paperclip"></i><input type="file" style="display:none" onchange="attachJadualFile(event,12)"></label></td>
+              <td style="text-align:center"><span class="badge badge-muted">Belum</span></td>
+            </tr>
+            <tr>
+              <td style="text-align:center;font-weight:700">13</td>
+              <td><strong>Footing Design — Asas Terpencil</strong></td>
+              <td style="font-size:12px">• Prinsip asas tapak (pad footing)<br>• Kira saiz asas: A ≥ N_Ed / q_allow<br>• Kira M_Ed dan As tetulang<br>• Semak ricih pada jarak d dari muka tiang<br>• Penutup konkrit: c_min = 50mm</td>
+              <td style="font-size:12px">• Reka bentuk asas 600kN, q=150kN/m²<br>• Semak ricih lelubang (punching)<br>• Lukis keratan rentas asas</td>
+              <td style="font-size:12px">• Tutorial 11: Footing design<br>• <strong>Mula Projek Akhir</strong></td>
+              <td style="text-align:center;font-size:12px"><span class="badge badge-info">2L</span><br><span class="badge badge-muted">3P</span></td>
+              <td>CLO3</td>
+              <td id="fail-w13"><label class="btn btn-sm btn-outline pensyarah-only" style="cursor:pointer;font-size:11px;padding:4px 8px;margin:0"><i class="fa fa-paperclip"></i><input type="file" style="display:none" onchange="attachJadualFile(event,13)"></label></td>
+              <td style="text-align:center"><span class="badge badge-muted">Belum</span></td>
+            </tr>
+            <tr>
+              <td style="text-align:center;font-weight:700">14</td>
+              <td><strong>Projek Reka Bentuk — Penyediaan Lukisan</strong></td>
+              <td style="font-size:12px">• Penyediaan lukisan kerja RC<br>• Konvensyen lukisan tetulang (BS 8666)<br>• Pelan tetulang rasuk, plat, tiang, asas<br>• Keratan rentas dan butiran tetulang</td>
+              <td style="font-size:12px">• Pelajar kerja projek berkumpulan<br>• Pensyarah bimbing secara individu<br>• Semak dan betulkan pengiraan</td>
+              <td style="font-size:12px">• Projek Akhir: fasa pengiraan lengkap<br>• Mula lukisan teknikal</td>
+              <td style="text-align:center;font-size:12px"><span class="badge badge-info">1L</span><br><span class="badge badge-muted">4P</span></td>
+              <td>CLO4,5</td>
+              <td id="fail-w14"><label class="btn btn-sm btn-outline pensyarah-only" style="cursor:pointer;font-size:11px;padding:4px 8px;margin:0"><i class="fa fa-paperclip"></i><input type="file" style="display:none" onchange="attachJadualFile(event,14)"></label></td>
+              <td style="text-align:center"><span class="badge badge-muted">Belum</span></td>
+            </tr>
+            <tr>
+              <td style="text-align:center;font-weight:700">15</td>
+              <td><strong>Ulangkaji &amp; Pembentangan Projek</strong></td>
+              <td style="font-size:12px">• Pembentangan projek kumpulan (10 minit)<br>• Soal jawab panel pensyarah<br>• Ulangkaji topik peperiksaan akhir<br>• Tips &amp; strategi jawab soalan PE</td>
+              <td style="font-size:12px">• Pembentangan kumpulan (semua kumpulan)<br>• Penilaian CLO5: kerjasama &amp; komunikasi<br>• Maklum balas pembentangan</td>
+              <td style="font-size:12px">• <strong>Hantar Projek Akhir</strong><br>• Borang penilaian pembentangan</td>
+              <td style="text-align:center;font-size:12px"><span class="badge badge-info">1L</span><br><span class="badge badge-muted">4P</span></td>
+              <td>CLO4,5</td>
+              <td id="fail-w15"><label class="btn btn-sm btn-outline pensyarah-only" style="cursor:pointer;font-size:11px;padding:4px 8px;margin:0"><i class="fa fa-paperclip"></i><input type="file" style="display:none" onchange="attachJadualFile(event,15)"></label></td>
+              <td style="text-align:center"><span class="badge badge-muted">Belum</span></td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr style="background:#eef2f8;font-weight:700">
+              <td colspan="5" style="padding:10px 14px">JUMLAH JAM PENGAJARAN</td>
+              <td style="text-align:center;padding:10px 14px"><span class="badge badge-info">26L</span><br><span class="badge badge-muted">42P</span></td>
+              <td colspan="3" style="padding:10px 14px; font-size:12px; color:var(--muted)">Jumlah: 68 jam (Sem 2)</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULE 2: PENSYARAH & POLITEKNIK -->
+  <div class="module-panel" id="m2">
+    <div class="page-header">
+      <h2><i class="fa fa-chalkboard-teacher" style="color:var(--accent)"></i> Profil Pensyarah & Politeknik</h2>
+      <p>Senarai politeknik dan pensyarah yang mengajar DCC40433</p>
+    </div>
+    <div class="alert alert-info"><i class="fa fa-info-circle"></i> Klik pada kad politeknik untuk lihat profil pensyarah bertuggas.</div>
+    <div class="grid-3" id="poly-grid">
+      <!-- Politeknik cards injected by JS -->
+    </div>
+    <!-- Modal Profil -->
+    <div class="modal-overlay" id="modal-poly">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 id="modal-poly-title">Profil Pensyarah</h3>
+          <button class="modal-close" onclick="closeModal('modal-poly')">&times;</button>
+        </div>
+        <div class="modal-body" id="modal-poly-body"></div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" onclick="closeModal('modal-poly')">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULE 3: DESIGN AIDS -->
+  <div class="module-panel" id="m3">
+    <div class="page-header">
+      <h2><i class="fa fa-drafting-compass" style="color:var(--accent)"></i> Design Aids — MS EN 1992-1-1 (Eurocode 2)</h2>
+      <p>Kalkulator reka bentuk interaktif dan jadual rujukan berdasarkan Eurocode 2</p>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('design', 'beam', this)">🏗️ Beam Design</button>
+      <button class="tab-btn" onclick="switchTab('design', 'slab', this)">🟫 Slab Design</button>
+      <button class="tab-btn" onclick="switchTab('design', 'column', this)">🔩 Column Design</button>
+      <button class="tab-btn" onclick="switchTab('design', 'footing', this)">⬛ Footing Design</button>
+      <button class="tab-btn" onclick="switchTab('design', 'ref', this)">📋 Jadual Rujukan</button>
+    </div>
+
+    <!-- BEAM -->
+    <div class="tab-content active" id="design-beam">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><i class="fa fa-calculator"></i> Kalkulator Beam (Singly Reinforced)</div>
+          <div class="formula-box">
+            <div class="formula-label">EC2 — Flexural Design</div>
+            <code>K = M / (fck × b × d²)
+z = d × [0.5 + √(0.25 - K/1.134)]
+As = M / (fyd × z)
+As_min = max(0.26×fctm/fyk×b×d, 0.0013×b×d)</code>
+          </div>
+          <div class="form-row mt-4">
+            <div class="form-group"><label class="form-label">b — Lebar rasuk (mm)</label><input type="number" class="form-control" id="b-beam" value="250" placeholder="mm"></div>
+            <div class="form-group"><label class="form-label">h — Tinggi keseluruhan (mm)</label><input type="number" class="form-control" id="h-beam" value="450" placeholder="mm"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">cover — Penutup konkrit (mm)</label><input type="number" class="form-control" id="cover-beam" value="30" placeholder="mm"></div>
+            <div class="form-group"><label class="form-label">∅ — Diameter bar (mm)</label><input type="number" class="form-control" id="dia-beam" value="16" placeholder="mm"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">fck — Gred konkrit (N/mm²)</label>
+              <select class="form-control" id="fck-beam"><option value="25">C25/30</option><option value="30" selected>C30/37</option><option value="35">C35/45</option><option value="40">C40/50</option></select>
+            </div>
+            <div class="form-group"><label class="form-label">M_Ed — Momen rekabentuk (kNm)</label><input type="number" class="form-control" id="med-beam" value="120" placeholder="kNm"></div>
+          </div>
+          <button class="btn btn-accent" onclick="calcBeam()" style="width:100%; justify-content:center; margin-top:4px"><i class="fa fa-play-circle"></i> Kira</button>
+          <div id="beam-result" class="mt-4"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fa fa-ruler-combined"></i> Panduan Semak</div>
+          <div class="alert alert-info" style="font-size:12px"><i class="fa fa-info-circle"></i> Semak syarat-syarat berikut selepas kira:</div>
+          <ul style="padding-left:18px; line-height:2; font-size:13px; color:var(--text)">
+            <li><strong>K ≤ K_lim (0.167)</strong> — Singly reinforced OK</li>
+            <li><strong>z ≤ 0.95d</strong> — Had lengan momen (lever arm)</li>
+            <li><strong>As ≥ As_min</strong> — Tetulang minimum EC2</li>
+            <li><strong>As ≤ As_max (0.04 × Ac)</strong> — Had maksimum</li>
+            <li><strong>s ≤ min(3h, 400mm)</strong> — Jarak bersih links</li>
+          </ul>
+          <div class="formula-box mt-4">
+            <div class="formula-label">Partial Factors (EC2)</div>
+            <code>γc = 1.5  (Konkrit)
+γs = 1.15 (Keluli)
+αcc = 0.85 (Flexure)
+fcd = αcc × fck / γc
+fyd = fyk / γs = 500/1.15 = 434.8 MPa</code>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLAB -->
+    <div class="tab-content" id="design-slab">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><i class="fa fa-calculator"></i> Kalkulator One-Way Slab</div>
+          <div class="formula-box">
+            <div class="formula-label">EC2 — One-Way Slab</div>
+            <code>d_min = l_eff / (l/d)_lim
+(l/d)_lim = K × [11 + 1.5√fck×ρ₀/ρ + ...]
+w_design = 1.35Gk + 1.5Qk
+M_Ed = w × l² / 8  (simply supported)
+As = M_Ed / (fyd × z)</code>
+          </div>
+          <div class="form-row mt-4">
+            <div class="form-group"><label class="form-label">l_eff — Jarak rentang efektif (m)</label><input type="number" class="form-control" id="l-slab" value="4.5" step="0.1"></div>
+            <div class="form-group"><label class="form-label">b — Lebar jalur unit (mm)</label><input type="number" class="form-control" id="b-slab" value="1000"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Gk — Beban mati (kN/m²)</label><input type="number" class="form-control" id="gk-slab" value="4.5" step="0.1"></div>
+            <div class="form-group"><label class="form-label">Qk — Beban hidup (kN/m²)</label><input type="number" class="form-control" id="qk-slab" value="3.0" step="0.1"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">fck (N/mm²)</label>
+              <select class="form-control" id="fck-slab"><option value="25" selected>C25/30</option><option value="30">C30/37</option></select>
+            </div>
+            <div class="form-group"><label class="form-label">∅ — Diameter bar (mm)</label><input type="number" class="form-control" id="dia-slab" value="12"></div>
+          </div>
+          <button class="btn btn-accent" onclick="calcSlab()" style="width:100%; justify-content:center; margin-top:4px"><i class="fa fa-play-circle"></i> Kira</button>
+          <div id="slab-result" class="mt-4"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fa fa-info-circle"></i> Nisbah (l/d) Had — EC2 Jadual 7.4N</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Jenis Sokongan</th><th>K</th><th>(l/d) untuk ρ=0.5%</th></tr></thead>
+              <tbody>
+                <tr><td>Simply Supported</td><td>1.0</td><td>20</td></tr>
+                <tr><td>End Span (Continuous)</td><td>1.3</td><td>26</td></tr>
+                <tr><td>Interior Span</td><td>1.5</td><td>30</td></tr>
+                <tr><td>Flat Slab</td><td>1.2</td><td>24</td></tr>
+                <tr><td>Cantilever</td><td>0.4</td><td>8</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="formula-box mt-4">
+            <div class="formula-label">Ketebalan minimum cadangan (EC2)</div>
+            <code>Simply Supported: h ≥ l/20
+Continuous:       h ≥ l/26
+Cantilever:       h ≥ l/10
+(Panduan awal sahaja)</code>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUMN -->
+    <div class="tab-content" id="design-column">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><i class="fa fa-calculator"></i> Kalkulator Short Column (Axial Load)</div>
+          <div class="formula-box">
+            <div class="formula-label">EC2 Cl. 6.1 — Short Column</div>
+            <code>N_Rd = 0.567×fck×Ac + 0.87×fyk×Asc
+Asc_min = 0.002 × Ac
+Asc_max = 0.04 × Ac
+Links: ∅_link ≥ max(6mm, 0.25×∅_main)
+Spacing: ≤ min(20∅_main, b, 400mm)</code>
+          </div>
+          <div class="form-row mt-4">
+            <div class="form-group"><label class="form-label">b — Lebar (mm)</label><input type="number" class="form-control" id="b-col" value="300"></div>
+            <div class="form-group"><label class="form-label">h — Tinggi (mm)</label><input type="number" class="form-control" id="h-col" value="300"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">fck (N/mm²)</label>
+              <select class="form-control" id="fck-col"><option value="25">C25/30</option><option value="30" selected>C30/37</option><option value="35">C35/45</option></select>
+            </div>
+            <div class="form-group"><label class="form-label">N_Ed — Beban paksi rekabentuk (kN)</label><input type="number" class="form-control" id="ned-col" value="800"></div>
+          </div>
+          <div class="form-group"><label class="form-label">∅_main — Diameter bar utama (mm)</label><input type="number" class="form-control" id="dia-col" value="20"></div>
+          <button class="btn btn-accent" onclick="calcColumn()" style="width:100%; justify-content:center; margin-top:4px"><i class="fa fa-play-circle"></i> Kira</button>
+          <div id="col-result" class="mt-4"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fa fa-ruler-vertical"></i> Panjang Efektif Tiang (EC2)</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Keadaan Sokongan</th><th>l₀/l</th></tr></thead>
+              <tbody>
+                <tr><td>Kedua-dua hujung terikat (fixed-fixed)</td><td>0.5</td></tr>
+                <tr><td>Satu terikat, satu bebas putar (fixed-pin)</td><td>0.7</td></tr>
+                <tr><td>Kedua-dua bebas putar (pin-pin)</td><td>1.0</td></tr>
+                <tr><td>Satu terikat, satu bebas (fixed-free)</td><td>2.0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="alert alert-warning mt-4" style="font-size:12px">
+            <i class="fa fa-exclamation-triangle"></i>
+            <span>Tiang adalah <strong>pendek</strong> jika λ ≤ λ_lim.<br>Semak kelangsingan (slenderness) sebelum guna formula di atas.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTING -->
+    <div class="tab-content" id="design-footing">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><i class="fa fa-calculator"></i> Kalkulator Isolated Footing</div>
+          <div class="formula-box">
+            <div class="formula-label">EC2 — Footing Design</div>
+            <code>A_req = N_Ed / q_allow
+L = B = √A_req  (tapak bujur)
+q_net = N_Ed / (B×L) ≤ q_allow
+M_Ed = q_net × (L-c)/2 × B × (L-c)/4
+As = M_Ed / (fyd × z)</code>
+          </div>
+          <div class="form-row mt-4">
+            <div class="form-group"><label class="form-label">N_Ed — Beban paksi (kN)</label><input type="number" class="form-control" id="ned-foot" value="600"></div>
+            <div class="form-group"><label class="form-label">q_allow — Kapasiti tanah (kN/m²)</label><input type="number" class="form-control" id="q-foot" value="150"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">c — Saiz tiang (mm)</label><input type="number" class="form-control" id="c-foot" value="300"></div>
+            <div class="form-group"><label class="form-label">fck (N/mm²)</label>
+              <select class="form-control" id="fck-foot"><option value="25" selected>C25/30</option><option value="30">C30/37</option></select>
+            </div>
+          </div>
+          <button class="btn btn-accent" onclick="calcFooting()" style="width:100%; justify-content:center; margin-top:4px"><i class="fa fa-play-circle"></i> Kira</button>
+          <div id="foot-result" class="mt-4"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fa fa-layer-group"></i> Panduan Minimum Footing</div>
+          <ul style="padding-left:18px; line-height:2.2; font-size:13px">
+            <li>Penutup konkrit minimum: <strong>50mm</strong> (untuk asas)</li>
+            <li>Ketebalan minimum h: <strong>300mm</strong></li>
+            <li>As_min: <strong>0.0013 × b × d</strong></li>
+            <li>Semak ricih pada <strong>d</strong> dari muka tiang</li>
+            <li>Semak ricih lelubang (punching) untuk plat</li>
+          </ul>
+          <div class="formula-box mt-4">
+            <div class="formula-label">Semak Ricih (EC2 Cl. 6.2)</div>
+            <code>vRd,c = max(0.18/γc × k × (100ρ×fck)^(1/3), vmin)
+k = 1 + √(200/d) ≤ 2.0
+vmin = 0.035 × k^(3/2) × fck^(1/2)</code>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REFERENCE TABLES -->
+    <div class="tab-content" id="design-ref">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><i class="fa fa-table"></i> Jadual Gred Konkrit (EC2 Jadual 3.1)</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Gred</th><th>fck (MPa)</th><th>fctm (MPa)</th><th>Ecm (GPa)</th></tr></thead>
+              <tbody>
+                <tr><td>C20/25</td><td>20</td><td>2.2</td><td>30</td></tr>
+                <tr><td>C25/30</td><td>25</td><td>2.6</td><td>31</td></tr>
+                <tr><td>C30/37</td><td>30</td><td>2.9</td><td>33</td></tr>
+                <tr><td>C35/45</td><td>35</td><td>3.2</td><td>34</td></tr>
+                <tr><td>C40/50</td><td>40</td><td>3.5</td><td>35</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fa fa-table"></i> Jadual Bar Tetulang Standard</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>∅ (mm)</th><th>As (mm²)</th><th>2 bar</th><th>3 bar</th><th>4 bar</th><th>5 bar</th></tr></thead>
+              <tbody>
+                <tr><td>T8</td><td>50</td><td>101</td><td>151</td><td>201</td><td>251</td></tr>
+                <tr><td>T10</td><td>79</td><td>157</td><td>236</td><td>314</td><td>393</td></tr>
+                <tr><td>T12</td><td>113</td><td>226</td><td>339</td><td>452</td><td>566</td></tr>
+                <tr><td>T16</td><td>201</td><td>402</td><td>603</td><td>804</td><td>1005</td></tr>
+                <tr><td>T20</td><td>314</td><td>628</td><td>942</td><td>1257</td><td>1571</td></tr>
+                <tr><td>T25</td><td>491</td><td>982</td><td>1473</td><td>1963</td><td>2454</td></tr>
+                <tr><td>T32</td><td>804</td><td>1608</td><td>2413</td><td>3217</td><td>4021</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fa fa-table"></i> Faktor Separa (Partial Factors) EC2</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Bahan</th><th>Simbol</th><th>Nilai</th><th>Keadaan</th></tr></thead>
+              <tbody>
+                <tr><td>Konkrit</td><td>γc</td><td>1.5</td><td>Persistent/Transient</td></tr>
+                <tr><td>Konkrit</td><td>γc</td><td>1.2</td><td>Accidental</td></tr>
+                <tr><td>Keluli</td><td>γs</td><td>1.15</td><td>Persistent/Transient</td></tr>
+                <tr><td>Keluli</td><td>γs</td><td>1.0</td><td>Accidental</td></tr>
+                <tr><td>αcc (Flexure)</td><td>αcc</td><td>0.85</td><td>Semua kes</td></tr>
+                <tr><td>αcc (Other)</td><td>αcc</td><td>1.0</td><td>Semua kes</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fa fa-table"></i> Beban Rekabentuk (EC0 + EC1)</div>
+          <div class="formula-box">
+            <div class="formula-label">Kombinasi Beban Ultima (ULS)</div>
+            <code>w_Ed = 1.35×Gk + 1.5×Qk
+w_Ed = 1.35×(Gk + Qk)  [konservatif]</code>
+          </div>
+          <div class="formula-box mt-4">
+            <div class="formula-label">Beban Hidup Minimum (EC1-1-1)</div>
+            <code>Rumah kediaman:   Qk = 1.5 kN/m²
+Pejabat / bilik:  Qk = 2.5 kN/m²
+Koridor / tangga: Qk = 3.0 kN/m²
+Perpustakaan:     Qk = 4.0 kN/m²</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULE 4: ASSESSMENT TRACKER -->
+  <div class="module-panel" id="m4">
+    <div class="page-header">
+      <h2><i class="fa fa-tasks" style="color:var(--accent)"></i> Assessment Tracker</h2>
+      <p>Semak status dan weightage pentaksiran berterusan (CAT) DCC40433</p>
+    </div>
+    <div class="grid-4 mb-4">
+      <div class="stat-card"><div class="stat-icon gold"><i class="fa fa-percent"></i></div><div><div class="stat-value">60%</div><div class="stat-label">Jumlah Wajaran CAT</div></div></div>
+      <div class="stat-card"><div class="stat-icon green"><i class="fa fa-check-circle"></i></div><div><div class="stat-value">3</div><div class="stat-label">Instrumen Selesai</div></div></div>
+      <div class="stat-card"><div class="stat-icon gold"><i class="fa fa-clock"></i></div><div><div class="stat-value">2</div><div class="stat-label">Instrumen Aktif</div></div></div>
+      <div class="stat-card"><div class="stat-icon blue"><i class="fa fa-file-alt"></i></div><div><div class="stat-value">40%</div><div class="stat-label">Peperiksaan Akhir</div></div></div>
+    </div>
+    <div class="card">
+      <div class="flex-between mb-4">
+        <div class="card-title" style="margin-bottom:0"><i class="fa fa-list-check"></i> Senarai Instrumen Pentaksiran</div>
+        <button class="btn btn-sm btn-primary pensyarah-only" onclick="alert('Fungsi muat naik tersedia pada versi penuh.')"><i class="fa fa-upload"></i> Muat Naik</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Instrumen</th><th>CLO</th><th>Wajaran</th><th>Tarikh Hantar</th><th>Status</th><th>Tindakan</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Tugasan 1</strong><br><span class="text-sm text-muted">Reka bentuk rasuk</span></td>
+              <td>CLO2</td><td><span class="badge badge-info">15%</span></td>
+              <td>15 Mac 2025</td><td><span class="badge badge-success">Selesai</span></td>
+              <td><button class="btn btn-sm btn-outline"><i class="fa fa-download"></i></button></td>
+            </tr>
+            <tr>
+              <td><strong>Tugasan 2</strong><br><span class="text-sm text-muted">Reka bentuk plat & tiang</span></td>
+              <td>CLO3</td><td><span class="badge badge-info">15%</span></td>
+              <td>10 Apr 2025</td><td><span class="badge badge-warning">Aktif</span></td>
+              <td><button class="btn btn-sm btn-outline"><i class="fa fa-download"></i></button></td>
+            </tr>
+            <tr>
+              <td><strong>Ujian Pertengahan</strong><br><span class="text-sm text-muted">Topik 1–7</span></td>
+              <td>CLO1,2</td><td><span class="badge badge-info">15%</span></td>
+              <td>18 Mac 2025</td><td><span class="badge badge-success">Selesai</span></td>
+              <td><button class="btn btn-sm btn-outline"><i class="fa fa-download"></i></button></td>
+            </tr>
+            <tr>
+              <td><strong>Amali / Lab</strong><br><span class="text-sm text-muted">Ujian konkrit & keluli</span></td>
+              <td>CLO1</td><td><span class="badge badge-info">5%</span></td>
+              <td>5 Mar 2025</td><td><span class="badge badge-success">Selesai</span></td>
+              <td><button class="btn btn-sm btn-outline"><i class="fa fa-download"></i></button></td>
+            </tr>
+            <tr>
+              <td><strong>Projek Akhir</strong><br><span class="text-sm text-muted">Reka bentuk bangunan 2 tingkat</span></td>
+              <td>CLO4,5</td><td><span class="badge badge-info">10%</span></td>
+              <td>5 Mei 2025</td><td><span class="badge badge-muted">Belum</span></td>
+              <td><button class="btn btn-sm btn-outline"><i class="fa fa-download"></i></button></td>
+            </tr>
+            <tr>
+              <td><strong>Peperiksaan Akhir</strong><br><span class="text-sm text-muted">Semua topik</span></td>
+              <td>Semua CLO</td><td><span class="badge badge-gold">40%</span></td>
+              <td>Jun 2025</td><td><span class="badge badge-muted">Belum</span></td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULE 5: REPOSITORI BAHAN -->
+  <div class="module-panel" id="m5">
+    <div class="page-header">
+      <h2><i class="fa fa-book-open" style="color:var(--accent)"></i> Repositori Bahan Pengajaran</h2>
+      <p>Nota kuliah, slaid, tutorial, video dan soalan peperiksaan lepas</p>
+    </div>
+    <div class="search-bar">
+      <input type="text" placeholder="🔍 Cari bahan mengikut tajuk atau topik..." id="repo-search" oninput="filterRepo()">
+      <select class="form-control" style="max-width:160px" id="repo-filter" onchange="filterRepo()">
+        <option value="">Semua Kategori</option>
+        <option value="nota">Nota Kuliah</option>
+        <option value="slaid">Slaid</option>
+        <option value="tutorial">Tutorial</option>
+        <option value="soalan">Soalan Lepas</option>
+        <option value="video">Video</option>
+      </select>
+      <button class="btn btn-primary pensyarah-only" onclick="alert('Fungsi muat naik pada versi penuh.')"><i class="fa fa-upload"></i> Muat Naik</button>
+    </div>
+    <div id="repo-grid" class="grid-2">
+      <!-- Injected by JS -->
+    </div>
+  </div>
+
+  <!-- MODULE 6: JSU -->
+  <div class="module-panel" id="m6">
+    <div class="page-header">
+      <h2><i class="fa fa-file-alt" style="color:var(--accent)"></i> JSU — Jadual Spesifikasi Ujian</h2>
+      <p>Semakan wajaran soalan, aras Bloom dan status kelulusan JSU DCC40433</p>
+    </div>
+    <div class="grid-2 mb-4">
+      <div class="card">
+        <div class="flex-between mb-4">
+          <div class="card-title" style="margin-bottom:0"><i class="fa fa-info-circle"></i> Maklumat JSU</div>
+          <span class="badge badge-warning" id="jsu-status">Draft</span>
+        </div>
+        <table>
+          <tr><td class="fw-600">Kod Kursus</td><td>DCC40433</td></tr>
+          <tr><td class="fw-600">Jenis Ujian</td><td>Ujian Pertengahan Sem 2 2024/25</td></tr>
+          <tr><td class="fw-600">Masa</td><td>2 jam</td></tr>
+          <tr><td class="fw-600">Markah Penuh</td><td>60 Markah</td></tr>
+          <tr><td class="fw-600">Penyediaan</td><td>Pn. Azura binti Ahmad</td></tr>
+          <tr><td class="fw-600">Semakan</td><td>Tn. Farid bin Ismail</td></tr>
+        </table>
+        <div class="flex gap-2 mt-4">
+          <button class="btn btn-primary btn-sm pensyarah-only" onclick="document.getElementById('jsu-status').className='badge badge-success'; document.getElementById('jsu-status').textContent='Diluluskan'"><i class="fa fa-check"></i> Luluskan</button>
+          <button class="btn btn-outline btn-sm" onclick="alert('Muat turun JSU pada versi penuh.')"><i class="fa fa-download"></i> Muat Turun</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="fa fa-chart-bar"></i> Taburan Aras Kognitif (Bloom)</div>
+        <table>
+          <thead><tr><th>Aras</th><th>Domain</th><th>%</th><th>Markah</th></tr></thead>
+          <tbody>
+            <tr><td>Rendah</td><td>C1 (Ingatan)</td><td>10%</td><td>6</td></tr>
+            <tr><td>Rendah</td><td>C2 (Faham)</td><td>15%</td><td>9</td></tr>
+            <tr><td>Sederhana</td><td>C3 (Guna)</td><td>40%</td><td>24</td></tr>
+            <tr><td>Sederhana</td><td>C4 (Analisis)</td><td>25%</td><td>15</td></tr>
+            <tr><td>Tinggi</td><td>C5 (Sintesis)</td><td>10%</td><td>6</td></tr>
+          </tbody>
+        </table>
+        <div class="mt-4">
+          <div class="text-sm text-muted mb-2">Rendah (25%) | Sederhana (65%) | Tinggi (10%)</div>
+          <div class="progress"><div class="progress-bar" style="width:25%; background:#27AE60"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="fa fa-table"></i> Jadual Spesifikasi Ujian — Terperinci</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>No.</th><th>Topik</th><th>CLO</th><th>Aras Bloom</th><th>Jenis Soalan</th><th>Markah</th><th>%</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Sifat Konkrit & Keluli (EC2)</td><td>CLO1</td><td>C2</td><td>Objektif / Esei Pendek</td><td>9</td><td>15%</td></tr>
+            <tr><td>2</td><td>Beam Design — Flexure</td><td>CLO2</td><td>C3</td><td>Pengiraan</td><td>18</td><td>30%</td></tr>
+            <tr><td>3</td><td>Beam Design — Shear</td><td>CLO2</td><td>C3</td><td>Pengiraan</td><td>12</td><td>20%</td></tr>
+            <tr><td>4</td><td>Slab Design (One-way)</td><td>CLO3</td><td>C4</td><td>Pengiraan</td><td>15</td><td>25%</td></tr>
+            <tr><td>5</td><td>Reka bentuk holistik</td><td>CLO2,3</td><td>C5</td><td>Masalah terbuka</td><td>6</td><td>10%</td></tr>
+            <tr style="background:#fef9ec"><td colspan="5"><strong>JUMLAH</strong></td><td><strong>60</strong></td><td><strong>100%</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULE 7: CAT -->
+  <div class="module-panel" id="m7">
+    <div class="page-header">
+      <h2><i class="fa fa-folder-open" style="color:var(--accent)"></i> CAT — Continuous Assessment Tools</h2>
+      <p>Instrumen pentaksiran berterusan, skema markah, rubrik penilaian dan status moderation</p>
+    </div>
+    <div class="grid-2 mb-4">
+      <div class="card">
+        <div class="card-title"><i class="fa fa-list"></i> Instrumen CAT DCC40433</div>
+        <table>
+          <thead><tr><th>Instrumen</th><th>Wajaran</th><th>Scheme &amp; Rubrik</th><th>Moderation</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Tugasan 1</td><td>15%</td>
+              <td><button class="btn btn-sm btn-primary" onclick="openSchemeRubrik('t1')"><i class="fa fa-file-alt"></i> Scheme &amp; Rubrik</button></td>
+              <td><span class="badge badge-success">Selesai</span></td>
+            </tr>
+            <tr>
+              <td>Tugasan 2</td><td>15%</td>
+              <td><button class="btn btn-sm btn-primary" onclick="openSchemeRubrik('t2')"><i class="fa fa-file-alt"></i> Scheme &amp; Rubrik</button></td>
+              <td><span class="badge badge-warning">Dalam Proses</span></td>
+            </tr>
+            <tr>
+              <td>Ujian Pertengahan</td><td>15%</td>
+              <td><button class="btn btn-sm btn-primary" onclick="openSchemeRubrik('ujian')"><i class="fa fa-file-alt"></i> Scheme &amp; Rubrik</button></td>
+              <td><span class="badge badge-success">Selesai</span></td>
+            </tr>
+            <tr>
+              <td>Amali / Lab</td><td>5%</td>
+              <td><button class="btn btn-sm btn-primary" onclick="openSchemeRubrik('amali')"><i class="fa fa-file-alt"></i> Scheme &amp; Rubrik</button></td>
+              <td><span class="badge badge-success">Selesai</span></td>
+            </tr>
+            <tr>
+              <td>Projek Akhir</td><td>10%</td>
+              <td><button class="btn btn-sm btn-primary" onclick="openSchemeRubrik('projek')"><i class="fa fa-file-alt"></i> Scheme &amp; Rubrik</button></td>
+              <td><span class="badge badge-muted">Belum</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card pensyarah-only">
+        <div class="card-title"><i class="fa fa-university"></i> Status Moderation Per Politeknik</div>
+        <table>
+          <thead><tr><th>Politeknik</th><th>Tugasan 1</th><th>Tugasan 2</th><th>Ujian</th></tr></thead>
+          <tbody>
+            <tr><td>Politeknik Sultan Mizan</td><td><span class="badge badge-success">✓</span></td><td><span class="badge badge-warning">~</span></td><td><span class="badge badge-success">✓</span></td></tr>
+            <tr><td>Politeknik Kuching</td><td><span class="badge badge-success">✓</span></td><td><span class="badge badge-muted">-</span></td><td><span class="badge badge-success">✓</span></td></tr>
+            <tr><td>Politeknik Shah Alam</td><td><span class="badge badge-success">✓</span></td><td><span class="badge badge-warning">~</span></td><td><span class="badge badge-success">✓</span></td></tr>
+            <tr><td>Politeknik Merlimau</td><td><span class="badge badge-success">✓</span></td><td><span class="badge badge-muted">-</span></td><td><span class="badge badge-muted">-</span></td></tr>
+            <tr><td>Politeknik Port Dickson</td><td><span class="badge badge-warning">~</span></td><td><span class="badge badge-muted">-</span></td><td><span class="badge badge-muted">-</span></td></tr>
+          </tbody>
+        </table>
+        <p class="text-sm text-muted mt-4">✓ Selesai &nbsp;~ Dalam Proses &nbsp;- Belum</p>
+      </div>
+    </div>
+
+    <!-- ===== MODAL SCHEME & RUBRIK (Print-Ready) ===== -->
+    <div class="modal-overlay" id="modal-scheme-rubrik">
+      <div class="modal" style="max-width:860px; width:95%">
+        <div class="modal-header" style="background:var(--primary); color:white; border-radius:12px 12px 0 0">
+          <h3 id="sr-title" style="color:white; font-family:'Poppins',sans-serif">Scheme Markah &amp; Rubrik Penilaian</h3>
+          <div style="display:flex; gap:8px; align-items:center">
+            <button class="btn btn-accent btn-sm" onclick="printSchemeRubrik()"><i class="fa fa-print"></i> Cetak / Simpan PDF</button>
+            <button class="modal-close" style="color:white; font-size:22px" onclick="closeModal('modal-scheme-rubrik')">&times;</button>
+          </div>
+        </div>
+        <div class="modal-body" id="sr-body" style="padding:0; max-height:75vh; overflow-y:auto">
+          <!-- content injected by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULE 8: SURAT KURIKULUM -->
+  <div class="module-panel" id="m8">
+    <div class="page-header">
+      <h2><i class="fa fa-envelope-open-text" style="color:var(--accent)"></i> Surat-surat Kurikulum</h2>
+      <p>Repositori dokumen rasmi kurikulum DCC40433</p>
+    </div>
+    <div class="alert alert-warning pensyarah-only"><i class="fa fa-lock"></i> Akses penuh untuk pensyarah sahaja. Pelajar tidak dapat melihat kandungan modul ini.</div>
+    <div class="search-bar">
+      <input type="text" placeholder="🔍 Cari mengikut kata kunci..." id="surat-search" oninput="filterSurat()">
+      <select class="form-control" style="max-width:180px" id="surat-year" onchange="filterSurat()">
+        <option value="">Semua Tahun</option>
+        <option value="2024">2024</option>
+        <option value="2023">2023</option>
+        <option value="2022">2022</option>
+        <option value="2021">2021</option>
+      </select>
+      <label class="btn btn-primary pensyarah-only" style="cursor:pointer; margin-bottom:0">
+        <i class="fa fa-upload"></i> Muat Naik Fail
+        <input type="file" id="surat-upload-input" accept=".pdf,.doc,.docx,.xls,.xlsx" style="display:none" onchange="handleSuratUpload(event)">
+      </label>
+    </div>
+    <div class="alert alert-success" id="surat-upload-info" style="display:none; margin-bottom:12px">
+      <i class="fa fa-check-circle"></i> <span id="surat-upload-msg"></span>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Jenis</th><th>Tajuk Dokumen</th><th>Tarikh</th><th>Tahun</th><th>Status</th><th>Fail</th><th>Tindakan</th></tr></thead>
+          <tbody id="surat-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Modal pratonton fail surat -->
+    <div class="modal-overlay" id="modal-surat-preview">
+      <div class="modal" style="max-width:700px; width:95%">
+        <div class="modal-header">
+          <h3 id="surat-preview-title">Pratonton Fail</h3>
+          <button class="modal-close" onclick="closeModal('modal-surat-preview')">&times;</button>
+        </div>
+        <div class="modal-body" id="surat-preview-body" style="text-align:center; padding:30px 20px">
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-accent" id="surat-download-btn"><i class="fa fa-download"></i> Muat Turun</button>
+          <button class="btn btn-outline" onclick="closeModal('modal-surat-preview')">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULE 9: NOTIFIKASI & KALENDAR -->
+  <div class="module-panel" id="m9">
+    <div class="page-header">
+      <h2><i class="fa fa-bell" style="color:var(--accent)"></i> Notifikasi & Kalendar</h2>
+      <p>Tarikh penting, peringatan dan jadual acara kursus</p>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><i class="fa fa-calendar-alt"></i> Kalendar — November 2026</div>
+        <div class="cal-grid">
+          <div class="cal-day-label">Ahd</div><div class="cal-day-label">Isn</div><div class="cal-day-label">Sel</div>
+          <div class="cal-day-label">Rab</div><div class="cal-day-label">Kha</div><div class="cal-day-label">Jum</div><div class="cal-day-label">Sab</div>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="fa fa-list-ul"></i> Notifikasi Terkini</div>
+        <div id="notif-list"></div>
+      </div>
+    </div>
+    <div class="card mt-4">
+      <div class="card-title"><i class="fa fa-calendar-check"></i> Acara Akan Datang</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tarikh</th><th>Acara</th><th>Jenis</th><th>Masa</th></tr></thead>
+          <tbody>
+            <tr><td>28 Nov 2026</td><td>Hantar Markah Tugasan 2</td><td><span class="badge badge-warning">Tarikh Akhir</span></td><td>11:59 PM</td></tr>
+            <tr><td>5 Dis 2026</td><td>Mesyuarat Penyelaras DCC40433</td><td><span class="badge badge-info">Mesyuarat</span></td><td>10:00 AM</td></tr>
+            <tr><td>10 Dis 2026</td><td>Semakan JSU Sem 2</td><td><span class="badge badge-gold">Kurikulum</span></td><td>-</td></tr>
+            <tr><td>15 Dis 2026</td><td>Hantar Markah CAT Akhir</td><td><span class="badge badge-warning">Tarikh Akhir</span></td><td>11:59 PM</td></tr>
+            <tr><td>20 Dis 2026</td><td>Peperiksaan Akhir Sem 2</td><td><span class="badge badge-danger">Peperiksaan</span></td><td>8:00 AM</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ===== FOOTER ===== -->
+<footer id="footer">
+  <span>© 2026 <strong>Jabatan Pengajian Politeknik (JPP)</strong> | DCC40433 Reinforced Concrete Design Dashboard | v1.0</span>
+</footer>
+
+<!-- ===== CHATBOT FAB ===== -->
+<button id="chatbot-fab" onclick="toggleChat()" title="RC Assistant (AI)">
+  <i class="fa fa-robot"></i>
+</button>
+
+<!-- ===== CHATBOT WINDOW ===== -->
+<div id="chatbot-window">
+  <div class="chat-header">
+    <div class="chat-header-info">
+      <div class="chat-avatar"><i class="fa fa-robot"></i></div>
+      <div>
+        <h4>RC Assistant</h4>
+        <p>Pembantu AI — Eurocode 2 / DCC40433</p>
+      </div>
+    </div>
+    <button class="chat-close" onclick="toggleChat()">&times;</button>
+  </div>
+  <div id="chat-messages">
+    <div class="chat-msg bot">Assalamualaikum! Saya <strong>RC Assistant</strong>, pembantu AI untuk kursus DCC40433. Saya boleh membantu dengan soalan teknikal Reinforced Concrete Design berdasarkan <strong>MS EN 1992-1-1 (Eurocode 2)</strong>.<br><br>Sila masukkan OpenAI API Key anda di bawah untuk memulakan.</div>
+  </div>
+  <div class="chat-api-setup" id="api-setup">
+    <p><i class="fa fa-key"></i> Masukkan OpenAI API Key untuk aktifkan chatbot:</p>
+    <div class="chat-api-row">
+      <input type="password" id="api-key-input" placeholder="sk-...">
+      <button onclick="saveApiKey()">Simpan</button>
+    </div>
+  </div>
+  <div class="chat-input-row">
+    <input type="text" id="chat-input" placeholder="Tanya soalan RC Design..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="chat-send" onclick="sendChat()"><i class="fa fa-paper-plane"></i></button>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+let sidebarCollapsed = false;
+let currentRole = 'pensyarah';
+let apiKey = sessionStorage.getItem('rc_api_key') || '';
+let chatHistory = [{role:'system', content:'Anda adalah RC Assistant, pembantu teknikal pakar dalam Reinforced Concrete Design berdasarkan MS EN 1992-1-1 (Eurocode 2) untuk kursus DCC40433 di Politeknik Malaysia. Jawab dalam Bahasa Malaysia, berikan formula yang relevan dan contoh pengiraan apabila sesuai. Sentiasa nyatakan rujukan klausa Eurocode 2 yang berkaitan.'}];
+
+// ===== SIDEBAR =====
+function toggleSidebar() {
+  sidebarCollapsed = !sidebarCollapsed;
+  const sidebar = document.getElementById('sidebar');
+  const main = document.getElementById('main');
+  const footer = document.getElementById('footer');
+  const chevron = document.getElementById('sidebar-chevron');
+  sidebar.classList.toggle('collapsed', sidebarCollapsed);
+  main.classList.toggle('collapsed', sidebarCollapsed);
+  footer.classList.toggle('collapsed', sidebarCollapsed);
+  chevron.className = sidebarCollapsed ? 'fa fa-chevron-right' : 'fa fa-chevron-left';
+}
+function toggleMobileSidebar() {
+  document.getElementById('sidebar').classList.toggle('mobile-open');
+}
+
+// ===== MODULE SWITCHING =====
+function showModule(id, el) {
+  document.querySelectorAll('.module-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (el) el.classList.add('active');
+  if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('mobile-open');
+  return false;
+}
+
+// ===== ROLE TOGGLE =====
+function setRole(role, btn) {
+  currentRole = role;
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('user-name').textContent = role === 'pensyarah' ? 'Pn. Azura' : 'Ahmad Syafiq';
+  document.querySelectorAll('.pensyarah-only').forEach(el => {
+    el.style.display = role === 'pensyarah' ? '' : 'none';
+  });
+}
+
+// ===== TABS =====
+function switchTab(group, id, btn) {
+  document.querySelectorAll(`#m3 .tab-content`).forEach(t => t.classList.remove('active'));
+  document.querySelectorAll(`#m3 .tab-btn`).forEach(b => b.classList.remove('active'));
+  document.getElementById(`${group}-${id}`).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ===== MODALS =====
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openRubrik(nama) {
+  document.getElementById('rubrik-title').textContent = `Rubrik Penilaian — ${nama}`;
+  document.getElementById('modal-rubrik').classList.add('open');
+}
+
+// ===== JADUAL MINGGUAN — FAIL LAMPIRAN =====
+const jadualFiles = {};
+
+function attachJadualFile(event, minggu) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  jadualFiles[minggu] = { namaFail: file.name, url, saiz: file.size, type: file.type };
+  const cell = document.getElementById(`fail-w${minggu}`);
+  if (cell) {
+    const ext = file.name.split('.').pop().toLowerCase();
+    const ico = ext === 'pdf' ? 'fa-file-pdf" style="color:#e74c3c' : ext === 'doc' || ext === 'docx' ? 'fa-file-word" style="color:#2980b9' : 'fa-file';
+    cell.innerHTML = `
+      <div style="font-size:11px;display:flex;align-items:center;gap:4px;flex-wrap:wrap">
+        <i class="fa ${ico}"></i>
+        <span style="max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600">${file.name}</span>
+        <button class="btn btn-sm btn-accent" style="padding:3px 7px;font-size:10px" onclick="downloadJadualFile(${minggu})"><i class="fa fa-download"></i></button>
+        <label style="cursor:pointer;padding:3px 7px;font-size:10px;background:transparent;border:1.5px solid var(--border);border-radius:6px;display:inline-flex;align-items:center;gap:3px">
+          <i class="fa fa-sync" style="font-size:9px"></i>
+          <input type="file" style="display:none" onchange="attachJadualFile(event,${minggu})">
+        </label>
+      </div>`;
+  }
+  event.target.value = '';
+}
+
+function downloadJadualFile(minggu) {
+  const f = jadualFiles[minggu];
+  if (!f) return;
+  const a = document.createElement('a');
+  a.href = f.url; a.download = f.namaFail; a.click();
+}
+
+function printJadual() {
+  const tbl = document.getElementById('jadual-mingguan');
+  const win = window.open('', '_blank', 'width=1100,height=800');
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <title>Jadual Pengajaran Mingguan — DCC40433</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    body{font-family:'Inter',sans-serif;padding:20px;color:#2C3E50;font-size:12px}
+    h2{font-family:'Poppins',sans-serif;color:#1e3a5f;margin-bottom:4px}
+    p{color:#7f8c8d;margin-bottom:16px;font-size:12px}
+    table{width:100%;border-collapse:collapse}
+    th{background:#1e3a5f;color:white;padding:8px 10px;text-align:left;font-size:11px}
+    td{padding:8px 10px;border:1px solid #dde1e7;vertical-align:top;font-size:11px}
+    tr:nth-child(even){background:#f8f9fb}
+    .badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700}
+    .badge-success{background:rgba(39,174,96,.15);color:#1a7a42}
+    .badge-warning{background:rgba(243,156,18,.15);color:#9a6a00}
+    .badge-muted{background:rgba(127,140,141,.15);color:#5a6a6b}
+    .badge-info{background:rgba(30,58,95,.12);color:#1e3a5f}
+    .badge-danger{background:rgba(231,76,60,.15);color:#a92d20}
+    button,label,input{display:none}
+    @page{size:A3 landscape;margin:12mm}
+    @media print{body{padding:0}}
+  </style></head><body>
+  <h2>DCC40433 — Reinforced Concrete Design</h2>
+  <p>Jadual Pengajaran Mingguan | Pecahan Topik Mengikut Minggu | Sem 2 2024/2025 | MS EN 1992-1-1 (Eurocode 2)</p>
+  ${tbl.outerHTML}
+  <script>window.onload=function(){window.print();}<\/script>
+  </body></html>`);
+  win.document.close();
+}
+
+// ===== DESIGN CALCULATORS =====
+function resultBox(html, type='info') {
+  const colors = {info:'#eef2f8', success:'rgba(39,174,96,0.08)', warning:'rgba(243,156,18,0.1)', danger:'rgba(231,76,60,0.08)'};
+  const borders = {info:'var(--primary)', success:'var(--success)', warning:'var(--accent)', danger:'var(--danger)'};
+  return `<div style="background:${colors[type]};border-left:4px solid ${borders[type]};border-radius:6px;padding:14px 16px;font-size:13px;line-height:1.9">${html}</div>`;
+}
+
+function calcBeam() {
+  const b = parseFloat(document.getElementById('b-beam').value);
+  const h = parseFloat(document.getElementById('h-beam').value);
+  const cover = parseFloat(document.getElementById('cover-beam').value);
+  const dia = parseFloat(document.getElementById('dia-beam').value);
+  const fck = parseFloat(document.getElementById('fck-beam').value);
+  const Med = parseFloat(document.getElementById('med-beam').value) * 1e6;
+
+  const fyk = 500, gamma_c = 1.5, gamma_s = 1.15, acc = 0.85;
+  const fcd = acc * fck / gamma_c;
+  const fyd = fyk / gamma_s;
+  const d = h - cover - dia/2;
+  const K = Med / (fck * b * d * d);
+  const Klim = 0.167;
+  const fctm = 0.3 * Math.pow(fck, 2/3);
+  const As_min = Math.max(0.26 * fctm/fyk * b * d, 0.0013 * b * d);
+  const As_max = 0.04 * b * h;
+
+  let html = `<strong>Parameter Reka Bentuk</strong><br>
+    d (kedalaman efektif) = ${d.toFixed(0)} mm<br>
+    fcd = ${fcd.toFixed(2)} N/mm² &nbsp;|&nbsp; fyd = ${fyd.toFixed(1)} N/mm²<br><br>
+    <strong>Keputusan</strong><br>
+    K = ${K.toFixed(4)} &nbsp;`;
+
+  if (K > Klim) {
+    html += `<span style="color:var(--danger);font-weight:600">⚠ K > K_lim (0.167) — Perlukan doubly reinforced!</span><br>`;
+    document.getElementById('beam-result').innerHTML = resultBox(html, 'danger');
+    return;
+  }
+  const z = d * Math.min(0.5 + Math.sqrt(0.25 - K/1.134), 0.95);
+  const As = Med / (fyd * z);
+  html += `<span style="color:var(--success)">✓ K ≤ K_lim (Singly reinforced OK)</span><br>
+    z = ${z.toFixed(1)} mm (${(z/d*100).toFixed(1)}% × d)<br>
+    <strong>As diperlukan = ${As.toFixed(0)} mm²</strong><br><br>
+    As_min = ${As_min.toFixed(0)} mm² &nbsp;|&nbsp; As_max = ${As_max.toFixed(0)} mm²<br>`;
+
+  const type = As < As_min ? 'warning' : 'success';
+  if (As < As_min) html += `<span style="color:var(--warning);font-weight:600">⚠ Gunakan As_min = ${As_min.toFixed(0)} mm²</span>`;
+  else html += `<span style="color:var(--success);font-weight:600">✓ As = ${As.toFixed(0)} mm² ≥ As_min OK</span>`;
+  document.getElementById('beam-result').innerHTML = resultBox(html, type);
+}
+
+function calcSlab() {
+  const l = parseFloat(document.getElementById('l-slab').value) * 1000;
+  const b = parseFloat(document.getElementById('b-slab').value);
+  const Gk = parseFloat(document.getElementById('gk-slab').value);
+  const Qk = parseFloat(document.getElementById('qk-slab').value);
+  const fck = parseFloat(document.getElementById('fck-slab').value);
+  const dia = parseFloat(document.getElementById('dia-slab').value);
+
+  const w_Ed = 1.35*Gk + 1.5*Qk;
+  const Med = w_Ed * (l/1000)**2 / 8 * 1e6;
+  const h_min = l / 20;
+  const cover = 25;
+  const h = Math.ceil(h_min / 25) * 25;
+  const d = h - cover - dia/2;
+  const fyk = 500, fyd = 500/1.15;
+  const acc = 0.85, gamma_c = 1.5;
+  const fcd = acc * fck / gamma_c;
+  const K = Med / (fck * b * d * d);
+  const z = d * Math.min(0.5 + Math.sqrt(0.25 - K/1.134), 0.95);
+  const As = Med / (fyd * z);
+  const As_min = Math.max(0.26 * 0.3*Math.pow(fck,2/3)/500 * b * d, 0.0013 * b * d);
+  const html = `<strong>Beban Rekabentuk</strong><br>
+    w_Ed = 1.35×${Gk} + 1.5×${Qk} = <strong>${w_Ed.toFixed(2)} kN/m²</strong><br>
+    M_Ed = ${(Med/1e6).toFixed(2)} kNm/m<br><br>
+    <strong>Dimensi</strong><br>
+    h_min cadangan (l/20) = ${h_min.toFixed(0)} mm → Guna h = ${h} mm<br>
+    d (efektif) = ${d.toFixed(0)} mm<br><br>
+    <strong>Tetulang</strong><br>
+    K = ${K.toFixed(4)} ${K<=0.167?'✓ OK':'⚠ Terlalu tinggi'}<br>
+    <strong>As diperlukan = ${As.toFixed(0)} mm²/m</strong><br>
+    As_min = ${As_min.toFixed(0)} mm²/m`;
+  document.getElementById('slab-result').innerHTML = resultBox(html, 'success');
+}
+
+function calcColumn() {
+  const b = parseFloat(document.getElementById('b-col').value);
+  const h = parseFloat(document.getElementById('h-col').value);
+  const fck = parseFloat(document.getElementById('fck-col').value);
+  const Ned = parseFloat(document.getElementById('ned-col').value) * 1000;
+  const dia = parseFloat(document.getElementById('dia-col').value);
+
+  const fyk = 500;
+  const Ac = b * h;
+  const Asc_min = 0.002 * Ac;
+  const Asc_max = 0.04 * Ac;
+  const NRd_conc = 0.567 * fck * Ac;
+  const Asc_req = (Ned - NRd_conc) / (0.87 * fyk);
+  const link_min = Math.max(6, 0.25 * dia);
+  const link_spacing = Math.min(20*dia, b, 400);
+  const Asc_use = Math.max(Asc_req, Asc_min);
+  const type = Asc_req < 0 ? 'success' : (Asc_req > Asc_max ? 'danger' : 'info');
+  const html = `<strong>Kapasiti Konkrit Sahaja</strong><br>
+    N_Rd,conc = 0.567×${fck}×${Ac} = ${(NRd_conc/1000).toFixed(1)} kN<br><br>
+    <strong>Keperluan Tetulang</strong><br>
+    Asc diperlukan = <strong>${Math.max(0,Asc_req).toFixed(0)} mm²</strong><br>
+    Asc_min = ${Asc_min.toFixed(0)} mm² &nbsp;|&nbsp; Asc_max = ${Asc_max.toFixed(0)} mm²<br>
+    <strong>Guna Asc = ${Asc_use.toFixed(0)} mm²</strong><br><br>
+    <strong>Links / Stirrups</strong><br>
+    ∅_link ≥ ${link_min.toFixed(0)} mm &nbsp;|&nbsp; Jarak ≤ ${link_spacing.toFixed(0)} mm`;
+  document.getElementById('col-result').innerHTML = resultBox(html, type);
+}
+
+function calcFooting() {
+  const Ned = parseFloat(document.getElementById('ned-foot').value);
+  const q = parseFloat(document.getElementById('q-foot').value);
+  const c = parseFloat(document.getElementById('c-foot').value) / 1000;
+  const fck = parseFloat(document.getElementById('fck-foot').value);
+
+  const A_req = Ned / q;
+  const L = Math.ceil(Math.sqrt(A_req) * 10) / 10;
+  const q_net = Ned / (L * L);
+  const proj = (L - c) / 2;
+  const Med = q_net * proj**2 / 2 * L * 1e6;
+  const cover = 50, dia = 16;
+  const h = Math.max(300, Math.ceil((proj*1000*0.3+cover+dia/2)/50)*50);
+  const d = h - cover - dia/2;
+  const fyd = 500/1.15;
+  const K = Med / (fck * L*1000 * d*d);
+  const z = d * Math.min(0.5+Math.sqrt(0.25-K/1.134), 0.95);
+  const As = Med / (fyd * z);
+  const html = `<strong>Saiz Asas</strong><br>
+    A_min = ${A_req.toFixed(2)} m² → Guna ${L}m × ${L}m<br>
+    q_net = ${q_net.toFixed(1)} kN/m² ${q_net<=q?'✓ ≤ q_allow':'⚠ > q_allow!'}<br><br>
+    <strong>Reka Bentuk Flexure</strong><br>
+    Unjuran kritis = ${(proj*1000).toFixed(0)} mm<br>
+    M_Ed = ${(Med/1e6).toFixed(2)} kNm<br>
+    h = ${h} mm &nbsp;|&nbsp; d = ${d.toFixed(0)} mm<br>
+    <strong>As diperlukan = ${As.toFixed(0)} mm² per jalur ${L}m</strong>`;
+  document.getElementById('foot-result').innerHTML = resultBox(html, 'success');
+}
+
+// ===== POLITEKNIK DATA =====
+const polyData = [
+  {nama:'Politeknik Sultan Mizan Zainal Abidin', negeri:'Terengganu', pensyarah:[{nama:'Pn. Azura binti Ahmad', kelayakan:'M.Eng Structural, UTM', email:'azura@psmza.edu.my'}], prog:70},
+  {nama:'Politeknik Kuching Sarawak', negeri:'Sarawak', pensyarah:[{nama:'En. Rashdan bin Omar', kelayakan:'M.Sc Civil Engineering, UNIMAS', email:'rashdan@pks.edu.my'}], prog:60},
+  {nama:'Politeknik Shah Alam', negeri:'Selangor', pensyarah:[{nama:'Dr. Norhayati binti Zakaria', kelayakan:'PhD Structural Engineering, UM', email:'norhayati@psa.edu.my'}], prog:80},
+  {nama:'Politeknik Merlimau', negeri:'Melaka', pensyarah:[{nama:'En. Farid bin Ismail', kelayakan:'M.Eng Civil, UiTM', email:'farid@pm.edu.my'}], prog:55},
+  {nama:'Politeknik Port Dickson', negeri:'Negeri Sembilan', pensyarah:[{nama:'Pn. Siti Hajar binti Hamid', kelayakan:'M.Eng Structural, UPM', email:'sitihajar@ppd.edu.my'}], prog:50},
+  {nama:'Politeknik Kota Bharu', negeri:'Kelantan', pensyarah:[{nama:'En. Zulkifli bin Yusuf', kelayakan:'M.Eng Civil, USM', email:'zulkifli@pkb.edu.my'}], prog:65},
+];
+
+function buildPolyGrid() {
+  const grid = document.getElementById('poly-grid');
+  grid.innerHTML = polyData.map((p,i) => `
+    <div class="poly-card" onclick="openPolyModal(${i})">
+      <h4><i class="fa fa-university"></i> ${p.nama}</h4>
+      <p><i class="fa fa-map-marker-alt"></i> ${p.negeri} &nbsp;|&nbsp; <i class="fa fa-user-tie"></i> ${p.pensyarah.length} Pensyarah</p>
+      <div class="text-sm text-muted mb-2">Kadar Penyampaian</div>
+      <div class="progress"><div class="progress-bar" style="width:${p.prog}%"></div></div>
+      <div class="text-sm text-muted mt-2">${p.prog}% Minggu Diajar</div>
+    </div>`).join('');
+}
+
+function openPolyModal(i) {
+  const p = polyData[i];
+  document.getElementById('modal-poly-title').textContent = p.nama;
+  document.getElementById('modal-poly-body').innerHTML = `
+    <p class="text-muted text-sm mb-4"><i class="fa fa-map-marker-alt"></i> ${p.negeri}</p>
+    ${p.pensyarah.map(ps => `
+      <div style="display:flex;align-items:center;gap:14px;padding:14px;background:#f8f9fb;border-radius:8px;margin-bottom:10px">
+        <div style="width:48px;height:48px;background:var(--primary);border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:18px;flex-shrink:0"><i class="fa fa-user-tie"></i></div>
+        <div>
+          <div style="font-weight:700;color:var(--primary)">${ps.nama}</div>
+          <div class="text-sm text-muted">${ps.kelayakan}</div>
+          <div class="text-sm"><i class="fa fa-envelope" style="color:var(--accent)"></i> ${ps.email}</div>
+        </div>
+      </div>`).join('')}
+    <div class="mt-4">
+      <div class="text-sm fw-600 mb-2">Kadar Penyampaian: ${p.prog}%</div>
+      <div class="progress"><div class="progress-bar" style="width:${p.prog}%"></div></div>
+    </div>`;
+  document.getElementById('modal-poly').classList.add('open');
+}
+
+// ===== REPOSITORI DATA =====
+const repoData = [
+  {kat:'nota', ikon:'fa-file-pdf', warna:'#e74c3c', tajuk:'Nota Kuliah Bab 1–3: Pengenalan & Bahan RC', topik:'Eurocode 2, fck, fyk', tarikh:'Jan 2025'},
+  {kat:'slaid', ikon:'fa-file-powerpoint', warna:'#e67e22', tajuk:'Slaid Kuliah: Beam Design (Flexure & Shear)', topik:'CLO2, Beam Design', tarikh:'Feb 2025'},
+  {kat:'tutorial', ikon:'fa-file-alt', warna:'#2980b9', tajuk:'Tutorial 1: Reka Bentuk Rasuk Singly Reinforced', topik:'CLO2, EC2 Cl.6.1', tarikh:'Feb 2025'},
+  {kat:'tutorial', ikon:'fa-file-alt', warna:'#2980b9', tajuk:'Tutorial 2: Reka Bentuk Plat Sehala', topik:'CLO3, Slab Design', tarikh:'Mar 2025'},
+  {kat:'soalan', ikon:'fa-question-circle', warna:'#8e44ad', tajuk:'Soalan Peperiksaan Akhir Sem 1 2023/24', topik:'Semua topik', tarikh:'Des 2023'},
+  {kat:'soalan', ikon:'fa-question-circle', warna:'#8e44ad', tajuk:'Soalan Peperiksaan Akhir Sem 2 2022/23', topik:'Semua topik', tarikh:'Jun 2023'},
+  {kat:'video', ikon:'fa-play-circle', warna:'#27ae60', tajuk:'Video: Cara Kira As untuk Doubly Reinforced Beam', topik:'CLO2, Beam Design', tarikh:'Mac 2025'},
+  {kat:'nota', ikon:'fa-file-pdf', warna:'#e74c3c', tajuk:'Nota Ringkasan Formula EC2 — Semua Topik', topik:'Formula EC2 compendium', tarikh:'Jan 2025'},
+];
+
+function buildRepoGrid(data) {
+  document.getElementById('repo-grid').innerHTML = data.map(r => `
+    <div class="repo-card" data-kat="${r.kat}">
+      <div class="repo-icon" style="color:${r.warna}"><i class="fa ${r.ikon}"></i></div>
+      <div style="flex:1">
+        <h5>${r.tajuk}</h5>
+        <p>${r.topik} &nbsp;|&nbsp; ${r.tarikh}</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <span class="badge badge-muted">${r.kat}</span>
+          <button class="btn btn-sm btn-outline" onclick="alert('Muat turun tersedia pada versi penuh.')"><i class="fa fa-download"></i> Muat Turun</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function filterRepo() {
+  const q = document.getElementById('repo-search').value.toLowerCase();
+  const f = document.getElementById('repo-filter').value;
+  const filtered = repoData.filter(r =>
+    (!f || r.kat === f) &&
+    (!q || r.tajuk.toLowerCase().includes(q) || r.topik.toLowerCase().includes(q))
+  );
+  buildRepoGrid(filtered);
+}
+
+// ===== SURAT KURIKULUM DATA =====
+const suratData = [
+  {jenis:'Surat Siaran', tajuk:'Pindaan Silibus DCC40433 — Peralihan ke Eurocode 2', tarikh:'15 Jan 2024', tahun:'2024', status:'Aktif'},
+  {jenis:'Pekeliling', tajuk:'Pekeliling KPT Bil.3/2024: Penilaian Berterusan Politeknik', tarikh:'1 Mac 2024', tahun:'2024', status:'Aktif'},
+  {jenis:'Surat Arahan', tajuk:'Arahan Pelaksanaan JSU Sem 2 2024/25', tarikh:'20 Jun 2024', tahun:'2024', status:'Aktif'},
+  {jenis:'Minit Mesyuarat', tajuk:'Minit Mesyuarat Penyelaras DCC40433 Bil.1/2024', tarikh:'10 Feb 2024', tahun:'2024', status:'Simpan'},
+  {jenis:'Borang Semakan', tajuk:'Borang Semakan Kurikulum Berkala DCC40433', tarikh:'5 Apr 2023', tahun:'2023', status:'Simpan'},
+  {jenis:'Surat Siaran', tajuk:'Panduan Penyediaan JSU & Skema Jawapan', tarikh:'12 Nov 2023', tahun:'2023', status:'Aktif'},
+  {jenis:'Pekeliling', tajuk:'Pekeliling Penguatkuasaan MS EN 1992 di IPP', tarikh:'30 Jun 2022', tahun:'2022', status:'Aktif'},
+  {jenis:'Minit Mesyuarat', tajuk:'Minit Mesyuarat Penyelaras DCC40433 Bil.2/2021', tarikh:'8 Okt 2021', tahun:'2021', status:'Simpan'},
+];
+
+// Uploaded surat files store: { idx, namaFail, url, saiz }
+const suratUploads = {};
+
+function fileIcon(nama) {
+  const ext = nama.split('.').pop().toLowerCase();
+  if (ext === 'pdf') return '<i class="fa fa-file-pdf" style="color:#e74c3c"></i>';
+  if (ext === 'doc' || ext === 'docx') return '<i class="fa fa-file-word" style="color:#2980b9"></i>';
+  if (ext === 'xls' || ext === 'xlsx') return '<i class="fa fa-file-excel" style="color:#27ae60"></i>';
+  return '<i class="fa fa-file" style="color:#7f8c8d"></i>';
+}
+
+function fileSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/1048576).toFixed(1) + ' MB';
+}
+
+function buildSuratTable(data) {
+  document.getElementById('surat-tbody').innerHTML = data.map((s,i) => {
+    const up = suratUploads[i];
+    const failCell = up
+      ? `<div style="display:flex;align-items:center;gap:6px;font-size:12px">${fileIcon(up.namaFail)}<div><div style="font-weight:600;color:var(--text)">${up.namaFail}</div><div class="text-muted">${fileSize(up.saiz)}</div></div></div>`
+      : `<span class="text-muted text-sm"><i class="fa fa-minus"></i> Tiada fail</span>`;
+    const tindakanCell = up
+      ? `<div style="display:flex;gap:4px">
+           <button class="btn btn-sm btn-primary" onclick="previewSurat(${i})"><i class="fa fa-eye"></i></button>
+           <button class="btn btn-sm btn-accent" onclick="downloadSurat(${i})"><i class="fa fa-download"></i></button>
+           <button class="btn btn-sm btn-outline pensyarah-only" onclick="removeSuratFile(${i})"><i class="fa fa-trash"></i></button>
+         </div>`
+      : `<label class="btn btn-sm btn-outline pensyarah-only" style="cursor:pointer;margin:0">
+           <i class="fa fa-paperclip"></i> Lampir
+           <input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" style="display:none" onchange="attachSuratFile(event,${i})">
+         </label>`;
+    return `<tr id="surat-row-${i}">
+      <td>${i+1}</td>
+      <td><span class="badge ${s.jenis==='Pekeliling'?'badge-danger':s.jenis==='Surat Arahan'?'badge-warning':s.jenis==='Minit Mesyuarat'?'badge-muted':'badge-info'}">${s.jenis}</span></td>
+      <td><div style="font-weight:600">${s.tajuk}</div></td>
+      <td>${s.tarikh}</td>
+      <td>${s.tahun}</td>
+      <td><span class="badge ${s.status==='Aktif'?'badge-success':'badge-muted'}">${s.status}</span></td>
+      <td>${failCell}</td>
+      <td>${tindakanCell}</td>
+    </tr>`;
+  }).join('');
+}
+
+function attachSuratFile(event, idx) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  suratUploads[idx] = { namaFail: file.name, url, saiz: file.size, type: file.type };
+  buildSuratTable(suratData);
+  const info = document.getElementById('surat-upload-info');
+  document.getElementById('surat-upload-msg').textContent = `Fail "${file.name}" berjaya dilampirkan pada baris ${idx+1}.`;
+  info.style.display = '';
+  setTimeout(() => { info.style.display = 'none'; }, 4000);
+}
+
+function handleSuratUpload(event) {
+  // Muat naik fail baharu sebagai entri baru dalam jadual
+  const file = event.target.files[0];
+  if (!file) return;
+  const today = new Date();
+  const tarikh = today.toLocaleDateString('ms-MY', {day:'numeric', month:'short', year:'numeric'});
+  const tahun = String(today.getFullYear());
+  const newEntry = { jenis:'Surat Siaran', tajuk: file.name.replace(/\.[^.]+$/, ''), tarikh, tahun, status:'Aktif' };
+  const newIdx = suratData.length;
+  suratData.push(newEntry);
+  const url = URL.createObjectURL(file);
+  suratUploads[newIdx] = { namaFail: file.name, url, saiz: file.size, type: file.type };
+  buildSuratTable(suratData);
+  const info = document.getElementById('surat-upload-info');
+  document.getElementById('surat-upload-msg').textContent = `Dokumen "${file.name}" berjaya dimuat naik dan ditambah ke dalam senarai.`;
+  info.style.display = '';
+  setTimeout(() => { info.style.display = 'none'; }, 5000);
+  event.target.value = '';
+}
+
+function previewSurat(idx) {
+  const up = suratUploads[idx];
+  if (!up) return;
+  document.getElementById('surat-preview-title').textContent = up.namaFail;
+  const body = document.getElementById('surat-preview-body');
+  if (up.type === 'application/pdf') {
+    body.innerHTML = `<iframe src="${up.url}" style="width:100%;height:420px;border:none;border-radius:6px"></iframe>`;
+  } else {
+    body.innerHTML = `<div style="padding:20px">${fileIcon(up.namaFail)}<div style="font-size:36px;margin-bottom:12px"></div><div style="font-weight:700;font-size:15px;color:var(--text);margin-bottom:6px">${up.namaFail}</div><div class="text-muted text-sm">${fileSize(up.saiz)}</div><div class="alert alert-info mt-4" style="text-align:left;font-size:12px"><i class="fa fa-info-circle"></i> Pratonton hanya tersedia untuk fail PDF. Klik "Muat Turun" untuk buka fail dalam aplikasi berkaitan.</div></div>`;
+  }
+  document.getElementById('surat-download-btn').onclick = () => downloadSurat(idx);
+  document.getElementById('modal-surat-preview').classList.add('open');
+}
+
+function downloadSurat(idx) {
+  const up = suratUploads[idx];
+  if (!up) return;
+  const a = document.createElement('a');
+  a.href = up.url;
+  a.download = up.namaFail;
+  a.click();
+}
+
+function removeSuratFile(idx) {
+  if (!confirm('Buang fail yang dilampirkan?')) return;
+  if (suratUploads[idx]) { URL.revokeObjectURL(suratUploads[idx].url); delete suratUploads[idx]; }
+  buildSuratTable(suratData);
+}
+
+function filterSurat() {
+  const q = document.getElementById('surat-search').value.toLowerCase();
+  const yr = document.getElementById('surat-year').value;
+  buildSuratTable(suratData.filter(s =>
+    (!yr || s.tahun === yr) &&
+    (!q || s.tajuk.toLowerCase().includes(q) || s.jenis.toLowerCase().includes(q))
+  ));
+}
+
+// ===== SCHEME & RUBRIK DATA =====
+const schemeRubrikData = {
+  t1: {
+    nama: 'Tugasan 1 — Reka Bentuk Rasuk (Singly Reinforced Beam)',
+    clo: 'CLO2', wajaran: '15%', masa: 'Luar Kuliah (2 minggu)',
+    skema: [
+      { soalan: 'S1(a)', perkara: 'Kira kedalaman efektif d', markah: 4, langkah: ['Nyatakan cover = 30mm', 'Nyatakan ∅ bar = 16mm', 'Kira d = h − cover − ∅/2', 'd = 450 − 30 − 8 = 412 mm ✓'] },
+      { soalan: 'S1(b)', perkara: 'Kira nilai K', markah: 4, langkah: ['K = M_Ed / (fck × b × d²)', 'K = 120×10⁶ / (30 × 250 × 412²)', 'K = 0.0942', 'Semak K ≤ 0.167 ✓ (Singly reinforced OK)'] },
+      { soalan: 'S1(c)', perkara: 'Kira lengan momen z', markah: 4, langkah: ['z = d [0.5 + √(0.25 − K/1.134)]', 'z = 412 [0.5 + √(0.25 − 0.0942/1.134)]', 'z = 412 × 0.9087 = 374.4 mm', 'Semak z ≤ 0.95d = 391.4 mm ✓'] },
+      { soalan: 'S1(d)', perkara: 'Kira As diperlukan', markah: 4, langkah: ['fyd = 500/1.15 = 434.8 N/mm²', 'As = M_Ed / (fyd × z)', 'As = 120×10⁶ / (434.8 × 374.4)', 'As = 736.8 mm²'] },
+      { soalan: 'S1(e)', perkara: 'Semak As_min dan pilih bar', markah: 4, langkah: ['fctm = 0.3 × 30^(2/3) = 2.896 N/mm²', 'As_min = max(0.26×2.896/500×250×412, 0.0013×250×412)', 'As_min = max(390.4, 134) = 390.4 mm²', 'As = 736.8 mm² > As_min ✓ → Guna 3T20 (942 mm²)'] },
+    ],
+    rubrik: [
+      { kriteria: 'Ketepatan pengiraan EC2', C4: 'Semua pengiraan betul, unit tepat, formula EC2 betul', C3: '≥80% pengiraan betul, kesilapan kecil', C2: '50–79% betul, beberapa kesilapan kaedah', C1: '<50% betul, banyak kesilapan asas' },
+      { kriteria: 'Aplikasi formula EC2', C4: 'Formula digunakan dengan betul dan lengkap, klausa dirujuk', C3: 'Formula betul tetapi klausa tidak dirujuk', C2: 'Formula separa betul', C1: 'Formula salah atau tidak digunakan' },
+      { kriteria: 'Semakan keselamatan (As_min, As_max, K)', C4: 'Semua semakan dilakukan dengan betul', C3: 'Sebahagian besar semakan dibuat', C2: 'Hanya 1–2 semakan dibuat', C1: 'Tiada semakan dilakukan' },
+      { kriteria: 'Penyediaan & susunan penyelesaian', C4: 'Tersusun rapi, langkah jelas, kesimpulan lengkap', C3: 'Tersusun, hampir lengkap', C2: 'Kurang tersusun, langkah tidak jelas', C1: 'Tidak tersusun, sukar diikuti' },
+    ]
+  },
+  t2: {
+    nama: 'Tugasan 2 — Reka Bentuk Plat Sehala & Tiang',
+    clo: 'CLO3', wajaran: '15%', masa: 'Luar Kuliah (2 minggu)',
+    skema: [
+      { soalan: 'S1(a)', perkara: 'Kira beban rekabentuk w_Ed', markah: 4, langkah: ['Gk = 5.0 kN/m² (beban mati)', 'Qk = 3.0 kN/m² (beban hidup)', 'w_Ed = 1.35×Gk + 1.5×Qk', 'w_Ed = 1.35×5.0 + 1.5×3.0 = 11.25 kN/m²'] },
+      { soalan: 'S1(b)', perkara: 'Kira M_Ed untuk plat', markah: 5, langkah: ['Rentang efektif l_eff = 4.5 m', 'M_Ed = w_Ed × l² / 8 (simply supported)', 'M_Ed = 11.25 × 4.5² / 8 = 28.48 kNm/m', 'Semak h_min = l/20 = 225 mm → guna h = 225 mm'] },
+      { soalan: 'S1(c)', perkara: 'Reka bentuk tetulang plat', markah: 5, langkah: ['d = 225 − 25 − 6 = 194 mm', 'K = 28.48×10⁶/(25×1000×194²) = 0.030', 'z = 194×[0.5+√(0.25−0.030/1.134)] = 187.3 mm', 'As = 28.48×10⁶/(434.8×187.3) = 349.8 mm²/m → guna T12@300 (377 mm²/m)'] },
+      { soalan: 'S2', perkara: 'Reka bentuk tiang 300×300 mm, N_Ed = 900 kN', markah: 6, langkah: ['fcd = 0.85×30/1.5 = 17.0 N/mm²', 'N_Rd,conc = 0.567×30×(300×300) = 1530.9 kN > 900 kN', 'Asc_req = (900000−1530900)/(0.87×500) < 0 → guna Asc_min', 'Asc_min = 0.002×300×300 = 180 mm² → guna 4T12 (452 mm²)'] },
+    ],
+    rubrik: [
+      { kriteria: 'Ketepatan pengiraan plat', C4: 'Semua pengiraan plat betul mengikut EC2', C3: '≥80% betul', C2: '50–79% betul', C1: '<50% betul' },
+      { kriteria: 'Ketepatan pengiraan tiang', C4: 'Pengiraan tiang betul, semak Asc_min dan Asc_max', C3: 'Sebahagian besar betul', C2: 'Kesilapan kaedah utama', C1: 'Pengiraan salah sepenuhnya' },
+      { kriteria: 'Pemilihan bar tetulang', C4: 'Bar dipilih betul dari jadual, As_prov ≥ As_req', C3: 'Bar betul tetapi tidak semak As_prov', C2: 'Bar dipilih tanpa justifikasi', C1: 'Bar tidak dipilih' },
+      { kriteria: 'Penyediaan laporan & lukisan', C4: 'Laporan lengkap, lukisan skematik RC betul', C3: 'Laporan lengkap tanpa lukisan', C2: 'Laporan tidak lengkap', C1: 'Laporan sangat tidak lengkap' },
+    ]
+  },
+  ujian: {
+    nama: 'Ujian Pertengahan — Beam Design (Flexure & Shear)',
+    clo: 'CLO1, CLO2', wajaran: '15%', masa: '2 jam (dalam kelas)',
+    skema: [
+      { soalan: 'S1', perkara: 'Nyatakan partial factors EC2 dan kira fcd, fyd', markah: 6, langkah: ['γc = 1.5, γs = 1.15, αcc = 0.85', 'fck = 30 N/mm², fyk = 500 N/mm²', 'fcd = 0.85×30/1.5 = 17.0 N/mm²', 'fyd = 500/1.15 = 434.8 N/mm²'] },
+      { soalan: 'S2(a)', perkara: 'Reka bentuk flexure rasuk 250×500, M_Ed = 150 kNm', markah: 10, langkah: ['d = 500−30−8 = 462 mm', 'K = 150×10⁶/(30×250×462²) = 0.0938', 'z = 462×[0.5+√(0.25−0.0938/1.134)] = 420.6 mm', 'As = 150×10⁶/(434.8×420.6) = 820.4 mm² → 3T20 (942 mm²)'] },
+      { soalan: 'S2(b)', perkara: 'Reka bentuk shear, V_Ed = 95 kN', markah: 12, langkah: ['ρ = 942/(250×462) = 0.00816', 'vRd,c = 0.18/1.5×1.657×(100×0.00816×30)^(1/3) = 0.618 N/mm²', 'VRd,c = 0.618×250×462/1000 = 71.4 kN < 95 kN → perlukan links', 'Guna links T8@200: Asw/s = 100.5/200 = 0.503 mm²/mm > 0.447 ✓'] },
+      { soalan: 'S3', perkara: 'Nyatakan 4 had reka bentuk kelangsingan untuk kawalan pesongan', markah: 6, langkah: ['1. Had nisbah (l/d) dari EC2 Jadual 7.4N', '2. Kira ρ (nisbah tetulang sebenar)', '3. Bandingkan dengan ρ₀ = √fck × 10⁻³', 'Jika ρ ≤ ρ₀: guna formula pertama; jika ρ > ρ₀: formula kedua'] },
+    ],
+    rubrik: [
+      { kriteria: 'Kefahaman teori & formula EC2', C4: 'Formula betul, klausa EC2 betul, huraian tepat', C3: 'Formula betul tanpa rujukan klausa', C2: 'Formula separa betul', C1: 'Formula salah atau tidak diketahui' },
+      { kriteria: 'Pengiraan flexure', C4: 'Semua langkah betul, unit betul, bar dipilih', C3: '≥80% langkah betul', C2: '50–79% betul', C1: '<50% betul' },
+      { kriteria: 'Pengiraan shear', C4: 'Semak VRd,c betul, links dikira dengan betul', C3: 'VRd,c betul tetapi links kurang tepat', C2: 'Hanya semak VRd,c', C1: 'Pengiraan shear tidak dilakukan' },
+      { kriteria: 'Masa & ketertiban jawapan', C4: 'Jawapan tersusun, langkah jelas dalam masa', C3: 'Tersusun tetapi tidak siap semua', C2: 'Kurang tersusun', C1: 'Tidak tersusun' },
+    ]
+  },
+  amali: {
+    nama: 'Amali / Lab — Ujian Kekuatan Konkrit & Keluli',
+    clo: 'CLO1', wajaran: '5%', masa: '3 jam (makmal)',
+    skema: [
+      { soalan: 'Lab 1', perkara: 'Ujian mampatan konkrit (Compression Test)', markah: 10, langkah: ['Sediakan kiub konkrit 150×150×150 mm', 'Rawat selama 28 hari', 'Uji menggunakan compression testing machine', 'Rekod daya maksimum dan kira fcu = F/A'] },
+      { soalan: 'Lab 2', perkara: 'Ujian tegangan keluli (Tensile Test)', markah: 10, langkah: ['Sediakan sampel bar T12 panjang 300 mm', 'Pasang pada universal testing machine', 'Rekod daya alah (yield load) dan daya muktamad', 'Kira fyk = F_yield / As dan plot graf tegasan-terikan'] },
+    ],
+    rubrik: [
+      { kriteria: 'Penyediaan spesimen', C4: 'Spesimen disediakan mengikut standard BS/MS, dimensi tepat', C3: 'Dimensi hampir tepat', C2: 'Kesilapan kecil dimensi', C1: 'Spesimen tidak betul' },
+      { kriteria: 'Prosedur pengujian', C4: 'Semua langkah diikuti dengan betul dan selamat', C3: 'Sebahagian besar langkah betul', C2: 'Langkah tidak lengkap', C1: 'Prosedur tidak diikuti' },
+      { kriteria: 'Rekod & analisis data', C4: 'Data direkod dengan tepat, pengiraan betul, graf lengkap', C3: 'Data betul, graf kurang lengkap', C2: 'Data tidak lengkap', C1: 'Data tidak direkod' },
+      { kriteria: 'Laporan makmal', C4: 'Laporan lengkap: objektif, teori, kaedah, keputusan, perbincangan', C3: 'Hampir lengkap', C2: 'Kurang seksyen', C1: 'Laporan tidak lengkap' },
+    ]
+  },
+  projek: {
+    nama: 'Projek Akhir — Reka Bentuk Bangunan 2 Tingkat (Berkumpulan)',
+    clo: 'CLO4, CLO5', wajaran: '10%', masa: '4 minggu',
+    skema: [
+      { soalan: 'Bahagian A', perkara: 'Reka bentuk rasuk utama (beam grid)', markah: 20, langkah: ['Analisis beban dari plat ke rasuk', 'Reka bentuk rasuk singly/doubly reinforced', 'Semak shear dan pesongan', 'Hasilkan lukisan tetulang rasuk'] },
+      { soalan: 'Bahagian B', perkara: 'Reka bentuk tiang & asas', markah: 20, langkah: ['Kira beban paksi dari rasuk ke tiang', 'Reka bentuk tiang pendek EC2', 'Reka bentuk asas terpencil', 'Semak ricih asas'] },
+      { soalan: 'Bahagian C', perkara: 'Lukisan kerja & laporan teknikal', markah: 10, langkah: ['Lukisan pelan tetulang (reinforcement plan)', 'Lukisan keratan rentas (section details)', 'Laporan teknikal dengan justifikasi', 'Pembentangan kumpulan'] },
+    ],
+    rubrik: [
+      { kriteria: 'Ketepatan reka bentuk keseluruhan', C4: 'Semua elemen direka bentuk betul mengikut EC2', C3: '≥80% elemen betul', C2: '50–79% betul', C1: '<50% betul' },
+      { kriteria: 'Lukisan teknikal', C4: 'Lukisan skala betul, label lengkap, bar ditunjukkan jelas', C3: 'Lukisan betul tetapi kurang terperinci', C2: 'Lukisan ada tetapi banyak kesilapan', C1: 'Tiada lukisan atau tidak relevan' },
+      { kriteria: 'Laporan teknikal', C4: 'Laporan lengkap, rujukan EC2 betul, huraian jelas', C3: 'Laporan hampir lengkap', C2: 'Laporan tidak lengkap', C1: 'Laporan sangat tidak memadai' },
+      { kriteria: 'Pembentangan & kerjasama', C4: 'Pembentangan yakin, semua ahli terlibat, soalan dijawab', C3: 'Pembentangan baik, kebanyakan ahli terlibat', C2: 'Pembentangan memuaskan', C1: 'Pembentangan lemah' },
+    ]
+  }
+};
+
+function openSchemeRubrik(key) {
+  const d = schemeRubrikData[key];
+  if (!d) return;
+  document.getElementById('sr-title').textContent = 'Scheme Markah & Rubrik — ' + d.nama;
+
+  const skemaRows = d.skema.map(s => `
+    <tr>
+      <td style="font-weight:700;white-space:nowrap">${s.soalan}</td>
+      <td>${s.perkara}</td>
+      <td style="text-align:center;font-weight:700">${s.markah}</td>
+      <td style="font-size:12px">
+        <ol style="padding-left:16px;margin:0;line-height:1.9">${s.langkah.map(l=>`<li>${l}</li>`).join('')}</ol>
+      </td>
+    </tr>`).join('');
+
+  const jumlah = d.skema.reduce((a,s)=>a+s.markah,0);
+
+  const rubrikRows = d.rubrik.map(r => `
+    <tr>
+      <td style="font-weight:600;min-width:140px">${r.kriteria}</td>
+      <td style="font-size:12px;color:#27ae60">${r.C4}</td>
+      <td style="font-size:12px;color:#2980b9">${r.C3}</td>
+      <td style="font-size:12px;color:#e67e22">${r.C2}</td>
+      <td style="font-size:12px;color:#e74c3c">${r.C1}</td>
+    </tr>`).join('');
+
+  document.getElementById('sr-body').innerHTML = `
+    <div id="sr-printable" style="padding:28px 32px; font-family:'Inter',sans-serif; color:#2C3E50">
+
+      <!-- Header Dokumen -->
+      <div style="border:2px solid #1e3a5f;border-radius:8px;overflow:hidden;margin-bottom:24px">
+        <div style="background:#1e3a5f;color:white;padding:14px 20px;display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-family:'Poppins',sans-serif;font-size:16px;font-weight:700">SCHEME MARKAH &amp; RUBRIK PENILAIAN</div>
+            <div style="font-size:12px;opacity:0.8">DCC40433 Reinforced Concrete Design | Politeknik Malaysia</div>
+          </div>
+          <div style="text-align:right;font-size:12px;opacity:0.85">
+            <div>Sem 2 / 2024–2025</div>
+            <div>MS EN 1992-1-1 (Eurocode 2)</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border-top:1px solid #dde1e7">
+          <div style="padding:12px 16px;border-right:1px solid #dde1e7"><div style="font-size:11px;color:#7f8c8d;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Instrumen</div><div style="font-weight:700;color:#1e3a5f;margin-top:3px">${d.nama}</div></div>
+          <div style="padding:12px 16px;border-right:1px solid #dde1e7"><div style="font-size:11px;color:#7f8c8d;font-weight:600;text-transform:uppercase;letter-spacing:.5px">CLO / Wajaran</div><div style="font-weight:700;color:#1e3a5f;margin-top:3px">${d.clo} &nbsp;|&nbsp; ${d.wajaran}</div></div>
+          <div style="padding:12px 16px"><div style="font-size:11px;color:#7f8c8d;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Masa</div><div style="font-weight:700;color:#1e3a5f;margin-top:3px">${d.masa}</div></div>
+        </div>
+      </div>
+
+      <!-- BAHAGIAN 1: SCHEME MARKAH -->
+      <div style="margin-bottom:24px">
+        <div style="font-family:'Poppins',sans-serif;font-size:14px;font-weight:700;color:#1e3a5f;padding:8px 14px;background:#eef2f8;border-left:4px solid #F39C12;border-radius:0 6px 6px 0;margin-bottom:12px">
+          BAHAGIAN 1 — SCHEME MARKAH (Skema Jawapan)
+        </div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:13px">
+            <thead>
+              <tr style="background:#1e3a5f;color:white">
+                <th style="padding:10px 12px;text-align:left;white-space:nowrap">Soalan</th>
+                <th style="padding:10px 12px;text-align:left">Perkara</th>
+                <th style="padding:10px 12px;text-align:center;white-space:nowrap">Markah</th>
+                <th style="padding:10px 12px;text-align:left">Langkah Penyelesaian</th>
+              </tr>
+            </thead>
+            <tbody>${skemaRows}</tbody>
+            <tfoot>
+              <tr style="background:#fef9ec;font-weight:700">
+                <td colspan="2" style="padding:10px 12px;border-top:2px solid #1e3a5f">JUMLAH MARKAH</td>
+                <td style="padding:10px 12px;text-align:center;border-top:2px solid #1e3a5f;font-size:16px;color:#1e3a5f">${jumlah}</td>
+                <td style="border-top:2px solid #1e3a5f"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- BAHAGIAN 2: RUBRIK PENILAIAN -->
+      <div style="margin-bottom:24px">
+        <div style="font-family:'Poppins',sans-serif;font-size:14px;font-weight:700;color:#1e3a5f;padding:8px 14px;background:#eef2f8;border-left:4px solid #27AE60;border-radius:0 6px 6px 0;margin-bottom:12px">
+          BAHAGIAN 2 — RUBRIK PENILAIAN (Analytical Rubric)
+        </div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:13px">
+            <thead>
+              <tr style="background:#1e3a5f;color:white">
+                <th style="padding:10px 12px;text-align:left;min-width:140px">Kriteria</th>
+                <th style="padding:10px 12px;text-align:left;background:#1a7a42">Cemerlang (4)<br><span style="font-weight:400;font-size:11px;opacity:.85">16–20 markah</span></th>
+                <th style="padding:10px 12px;text-align:left;background:#1e5a8a">Baik (3)<br><span style="font-weight:400;font-size:11px;opacity:.85">12–15 markah</span></th>
+                <th style="padding:10px 12px;text-align:left;background:#8a5500">Memuaskan (2)<br><span style="font-weight:400;font-size:11px;opacity:.85">8–11 markah</span></th>
+                <th style="padding:10px 12px;text-align:left;background:#8a2020">Lemah (1)<br><span style="font-weight:400;font-size:11px;opacity:.85">0–7 markah</span></th>
+              </tr>
+            </thead>
+            <tbody>${rubrikRows}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- RUANGAN TANDATANGAN -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:24px;padding-top:16px;border-top:2px solid #dde1e7">
+        <div style="border:1px solid #dde1e7;border-radius:8px;padding:16px">
+          <div style="font-size:11px;font-weight:700;color:#7f8c8d;text-transform:uppercase;margin-bottom:36px">Disediakan Oleh (Pensyarah)</div>
+          <div style="border-top:1px solid #2C3E50;padding-top:8px">
+            <div style="font-weight:600">________________________</div>
+            <div style="font-size:12px;color:#7f8c8d;margin-top:4px">Nama &amp; Tarikh</div>
+          </div>
+        </div>
+        <div style="border:1px solid #dde1e7;border-radius:8px;padding:16px">
+          <div style="font-size:11px;font-weight:700;color:#7f8c8d;text-transform:uppercase;margin-bottom:36px">Disemak Oleh (Penyelaras)</div>
+          <div style="border-top:1px solid #2C3E50;padding-top:8px">
+            <div style="font-weight:600">________________________</div>
+            <div style="font-size:12px;color:#7f8c8d;margin-top:4px">Nama &amp; Tarikh</div>
+          </div>
+        </div>
+      </div>
+
+    </div>`;
+
+  document.getElementById('modal-scheme-rubrik').classList.add('open');
+}
+
+function printSchemeRubrik() {
+  const content = document.getElementById('sr-printable').innerHTML;
+  const title = document.getElementById('sr-title').textContent;
+  const win = window.open('', '_blank', 'width=900,height=700');
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${title}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    body{font-family:'Inter',sans-serif;margin:0;padding:20px;color:#2C3E50;font-size:13px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:9px 12px;border:1px solid #dde1e7;vertical-align:top}
+    @page{size:A4;margin:15mm}
+    @media print{body{padding:0}}
+  </style></head><body>${content}
+  <script>window.onload=function(){window.print();}<\/script></body></html>`);
+  win.document.close();
+}
+
+// ===== CALENDAR =====
+function buildCalendar() {
+  const now = new Date(2026, 10, 1); // Nov 2026
+  const year = now.getFullYear(), month = now.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const eventDays = [5, 10, 15, 20, 28];
+  let cells = '';
+  for (let i = 0; i < firstDay; i++) cells += `<div class="cal-day other-month"></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const isToday = d === 27;
+    const hasEvent = eventDays.includes(d);
+    cells += `<div class="cal-day ${isToday?'today':''} ${hasEvent?'has-event':''}">${d}</div>`;
+  }
+  document.getElementById('cal-grid').innerHTML = cells;
+}
+
+const notifItems = [
+  {ikon:'fa-exclamation-circle', warna:'#e74c3c', msg:'Tarikh akhir hantar markah Tugasan 2: <strong>28 Nov 2026</strong>'},
+  {ikon:'fa-calendar-check', warna:'#F39C12', msg:'Mesyuarat Penyelaras: <strong>5 Dis 2026</strong>, 10 pagi'},
+  {ikon:'fa-file-alt', warna:'#2980b9', msg:'JSU Sem 2 perlu disemak sebelum <strong>10 Dis 2026</strong>'},
+];
+
+function buildNotif() {
+  document.getElementById('notif-list').innerHTML = notifItems.map(n => `
+    <div style="display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:8px;background:#f8f9fb;margin-bottom:8px">
+      <i class="fa ${n.ikon}" style="color:${n.warna};margin-top:2px;font-size:16px"></i>
+      <span style="font-size:13px;color:var(--text)">${n.msg}</span>
+    </div>`).join('');
+}
+
+// ===== CHATBOT =====
+function toggleChat() {
+  const win = document.getElementById('chatbot-window');
+  win.classList.toggle('open');
+  if (apiKey) document.getElementById('api-setup').style.display = 'none';
+}
+
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key.startsWith('sk-')) { alert('API Key tidak sah. Pastikan bermula dengan "sk-"'); return; }
+  apiKey = key;
+  sessionStorage.setItem('rc_api_key', key);
+  document.getElementById('api-setup').style.display = 'none';
+  appendMsg('bot', 'API Key disimpan! Saya sedia membantu. Cuba tanya: "Bagaimana cara kira shear reinforcement?" atau "Apakah As_min untuk rasuk mengikut EC2?"');
+}
+
+function appendMsg(role, text) {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `chat-msg ${role}`;
+  div.innerHTML = text;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  if (!apiKey) { document.getElementById('api-setup').style.display = ''; appendMsg('bot', '⚠ Sila masukkan API Key terlebih dahulu.'); return; }
+
+  input.value = '';
+  appendMsg('user', text);
+  chatHistory.push({role:'user', content: text});
+
+  const typingDiv = appendMsg('bot', '<div class="typing-dots"><span></span><span></span><span></span></div>');
+  typingDiv.classList.add('typing');
+
+  try {
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+      body: JSON.stringify({ model: 'gpt-4o', messages: chatHistory, max_tokens: 800, temperature: 0.4 })
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      typingDiv.innerHTML = `⚠ Ralat: ${err.error?.message || 'API key tidak sah atau had habis.'}`;
+      return;
+    }
+    const data = await res.json();
+    const reply = data.choices[0].message.content;
+    chatHistory.push({role:'assistant', content: reply});
+    typingDiv.classList.remove('typing');
+    typingDiv.innerHTML = reply.replace(/\n/g, '<br>');
+    document.getElementById('chat-messages').scrollTop = 9999;
+  } catch(e) {
+    typingDiv.innerHTML = '⚠ Tidak dapat sambung ke API. Semak sambungan internet anda.';
+  }
+}
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', function() {
+  buildPolyGrid();
+  buildRepoGrid(repoData);
+  buildSuratTable(suratData);
+  buildCalendar();
+  buildNotif();
+  if (apiKey) document.getElementById('api-setup').style.display = 'none';
+  // Close modal on overlay click
+  document.querySelectorAll('.modal-overlay').forEach(o => {
+    o.addEventListener('click', function(e) { if (e.target === o) o.classList.remove('open'); });
+  });
+});
+</script>
+</body>
+</html>
